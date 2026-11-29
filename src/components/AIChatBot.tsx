@@ -323,8 +323,8 @@ export default function AIChatBot() {
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
             className={`fixed z-50 flex flex-col overflow-hidden select-none transition-all duration-300 shadow-[0_25px_70px_rgba(0,0,0,0.45)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] border border-slate-200/90 dark:border-purple-500/30 backdrop-blur-2xl ${
               isMaximized
-                ? "right-2 sm:right-6 bottom-2 sm:bottom-6 w-[96vw] sm:w-[720px] max-w-[780px] h-[92vh] max-h-[860px] rounded-3xl bg-white/95 dark:bg-[#090D24]/95"
-                : "right-2.5 sm:right-20 bottom-3 sm:bottom-8 w-[95vw] sm:w-[420px] max-w-[440px] h-[590px] max-h-[84vh] rounded-3xl bg-white/95 dark:bg-[#090D24]/95"
+                ? "left-2 right-2 sm:left-auto sm:right-6 bottom-2 sm:bottom-6 w-auto sm:w-[720px] max-w-[780px] h-[90vh] max-h-[860px] rounded-3xl bg-white/95 dark:bg-[#090D24]/95"
+                : "left-2.5 right-2.5 sm:left-auto sm:right-20 bottom-3 sm:bottom-8 w-auto sm:w-[420px] max-w-[440px] h-[560px] max-h-[82vh] rounded-3xl bg-white/95 dark:bg-[#090D24]/95"
             }`}
           >
             {/* Header */}
@@ -522,7 +522,7 @@ export default function AIChatBot() {
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Ask about pricing, services, or drop your email..."
+                placeholder="Ask about services, custom quotes, or drop your email..."
                 className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#121636] border border-slate-200 dark:border-white/15 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-400 focus:outline-none focus:border-purple-500 dark:focus:border-purple-400 transition-colors"
                 id="ai-bot-chat-input"
                 autoComplete="off"

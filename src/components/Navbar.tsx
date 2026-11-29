@@ -80,10 +80,10 @@ export default function Navbar() {
         {/* Brand Logo & Name */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0"
+          className="flex items-center gap-2 sm:gap-3 group focus:outline-none shrink-0"
           id="nav-brand-logo"
         >
-          <div className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#D6A84B] via-[#8B5CF6] to-[#A855F7] shadow-lg group-hover:scale-105 transition-transform duration-300">
+          <div className="relative w-8 h-8 sm:w-11 sm:h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#D6A84B] via-[#8B5CF6] to-[#A855F7] shadow-lg group-hover:scale-105 transition-transform duration-300">
             <div className="relative w-full h-full rounded-full overflow-hidden bg-black">
               <Image
                 src="/images/logo.jpg"
@@ -96,10 +96,10 @@ export default function Navbar() {
             </div>
           </div>
           <div className="flex flex-col">
-            <span className="font-heading font-extrabold text-base sm:text-[19px] tracking-[-0.03em] bg-gradient-to-r from-slate-900 via-purple-800 to-indigo-900 dark:from-white dark:via-purple-100 dark:to-purple-300 bg-clip-text text-transparent group-hover:from-purple-600 group-hover:to-sky-500 dark:group-hover:from-purple-300 dark:group-hover:to-sky-300 transition-all duration-300">
+            <span className="font-heading font-extrabold text-[15px] sm:text-[19px] tracking-[-0.03em] whitespace-nowrap bg-gradient-to-r from-slate-900 via-purple-800 to-indigo-900 dark:from-white dark:via-purple-100 dark:to-purple-300 bg-clip-text text-transparent group-hover:from-purple-600 group-hover:to-sky-500 dark:group-hover:from-purple-300 dark:group-hover:to-sky-300 transition-all duration-300">
               AI by Faraz
             </span>
-            <span className="font-heading text-[9px] sm:text-[10px] tracking-[0.24em] uppercase font-bold text-purple-700/80 dark:text-[#94A3B8]">
+            <span className="font-heading text-[8.5px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.24em] uppercase font-bold text-purple-700/80 dark:text-[#94A3B8] whitespace-nowrap">
               FARAZ AHMED
             </span>
           </div>
@@ -144,13 +144,13 @@ export default function Navbar() {
         </nav>
 
         {/* Right Action Buttons */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Client Portal / Firebase Auth User Button */}
           <Link
             href="/login"
             id="nav-login-btn"
             title={user ? `Signed in as ${user.email}` : "Client & Admin Login Portal"}
-            className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#10142A]/80 hover:bg-[#181d3f] border border-white/10 hover:border-purple-500/40 text-[#94A3B8] hover:text-white flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer group"
+            className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#10142A]/80 hover:bg-[#181d3f] border border-white/10 hover:border-purple-500/40 text-[#94A3B8] hover:text-white flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer group"
           >
             {user ? (
               <div className="relative w-full h-full rounded-full flex items-center justify-center overflow-hidden">
@@ -164,7 +164,7 @@ export default function Navbar() {
                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black animate-pulse" />
               </div>
             ) : (
-              <UserIcon className="w-4 h-4 text-[#94A3B8] group-hover:text-purple-300 transition-colors" />
+              <UserIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#94A3B8] group-hover:text-purple-300 transition-colors" />
             )}
           </Link>
 
@@ -175,12 +175,12 @@ export default function Navbar() {
             onClick={toggleTheme}
             aria-label="Toggle theme mode"
             title={isDark ? "Switch to Day Mode" : "Switch to Night Mode"}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#10142A]/80 hover:bg-[#181d3f] border border-white/10 hover:border-purple-500/40 text-[#94A3B8] hover:text-white flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer"
+            className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#10142A]/80 hover:bg-[#181d3f] border border-white/10 hover:border-purple-500/40 text-[#94A3B8] hover:text-white flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer"
           >
             {isDark ? (
-              <Sun className="w-4 h-4 text-amber-300 transition-transform duration-300 hover:rotate-45" />
+              <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 transition-transform duration-300 hover:rotate-45" />
             ) : (
-              <Moon className="w-4 h-4 text-purple-600 transition-transform duration-300 hover:-rotate-12" />
+              <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600 transition-transform duration-300 hover:-rotate-12" />
             )}
           </button>
 
@@ -188,9 +188,9 @@ export default function Navbar() {
           <Link
             href="/contact"
             id="nav-lets-talk-btn"
-            className="group px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#9333EA] to-[#A855F7] text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-[0_0_20px_rgba(139,92,246,0.4)] hover:shadow-[0_0_30px_rgba(139,92,246,0.7)] transition-all duration-300 hover:scale-105 active:scale-95"
+            className="group px-3 sm:px-6 py-1.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#9333EA] to-[#A855F7] text-white font-semibold text-[11px] sm:text-sm whitespace-nowrap flex items-center gap-1.5 sm:gap-2 shadow-[0_0_20px_rgba(139,92,246,0.4)] hover:shadow-[0_0_30px_rgba(139,92,246,0.7)] transition-all duration-300 hover:scale-105 active:scale-95"
           >
-            <Send className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            <Send className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             <span>Let&apos;s Talk</span>
           </Link>
 
@@ -198,12 +198,12 @@ export default function Navbar() {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
-            className="lg:hidden w-9 h-9 rounded-full bg-[#10142A]/80 border border-white/10 text-gray-300 hover:text-white flex items-center justify-center focus:outline-none"
+            className="lg:hidden w-8 h-8 rounded-full bg-[#10142A]/80 border border-white/10 text-gray-300 hover:text-white flex items-center justify-center focus:outline-none"
           >
             {mobileMenuOpen ? (
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             ) : (
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             )}
           </button>
         </div>
