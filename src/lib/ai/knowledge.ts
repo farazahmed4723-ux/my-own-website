@@ -30,7 +30,7 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
     priority: 10,
     content: `
 Faraz Ahmed is the Founder & Lead AI / Full-Stack Engineer behind AI by Faraz (www.aibyfaraz.com), based in Toronto, Ontario, Canada, with 2+ years of hands-on full-stack web & AI engineering experience.
-• Live client work: 3 client websites — Elite Class Limo (eliteclasslimo.ca), STN Trucking (infostntrucking.ca) and Tabreed & Takeef in Riyadh — plus his own AI by Faraz platform with this AI assistant.
+• Live client work: 4 client websites — Elite Class Limo (eliteclasslimo.ca), Royal Twelve Limo (royaltwelvelimo.com), STN Trucking (infostntrucking.ca) and Tabreed & Takeef in Riyadh — plus his own AI by Faraz platform with this AI assistant.
 • Core expertise: Blazing-fast Next.js React web apps, custom headless WordPress (Elementor Pro/Bricks/Gutenberg), 24/7 custom RAG AI chatbots, autonomous AI agents, Shopify/WooCommerce e-commerce stores, and end-to-end CRM workflow automation pipelines (n8n, Make, Zapier).
 • Also specializes in high-retention viral video editing & 3D motion graphics for founders and personal brands.
 • Location: Based in Toronto, Canada. Works with ambitious clients across Toronto, the GTA, Canada, the United States, the UK, UAE/Middle East, and worldwide.
@@ -271,6 +271,7 @@ How Quoting Works:
       "case study",
       "clients",
       "elite class limo",
+      "royal twelve limo",
       "stn",
       "tabreed",
       "proof",
@@ -281,13 +282,16 @@ Client Projects & Portfolio (Page: /portfolio):
 1. Elite Class Limo (https://eliteclasslimo.ca/):
    • Client: Luxury chauffeur & executive limousine service.
    • Built: Luxury Next.js website with an instant ride quotation system and a fleet showcase.
-2. STN Trucking Ltd. (https://infostntrucking.ca/):
+2. Royal Twelve Limo (https://royaltwelvelimo.com/):
+   • Client: Executive limousine & black SUV chauffeur service in Mississauga, Toronto & Pearson Airport (YYZ).
+   • Built: Next.js luxury platform with interactive quote booking, Google Maps integration, 24/7 AI Concierge bot, and local SEO.
+3. STN Trucking Ltd. (https://infostntrucking.ca/):
    • Client: Commercial trucking, moving and flatbed hauling company in Surrey / Lower Mainland, BC.
    • Built: Fleet and logistics website with instant freight quote capture.
-3. Tabreed & Takeef (Riyadh, Saudi Arabia):
+4. Tabreed & Takeef (Riyadh, Saudi Arabia):
    • Client: HVAC & home appliance maintenance company.
    • Built: Arabic (RTL) website with WhatsApp service dispatch and inspection booking.
-4. AI by Faraz (www.aibyfaraz.com): Faraz's own Next.js platform with this AI assistant.
+5. AI by Faraz (www.aibyfaraz.com): Faraz's own Next.js platform with this AI assistant.
 • Video editing samples are on /video-editing.
 • These are the only client projects to mention. Never invent other clients, case studies, reviews, ratings, or price numbers.
     `.trim(),

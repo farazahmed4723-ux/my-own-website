@@ -408,10 +408,11 @@ async function* streamKnowledgeFallback(
       "• Saaf Studio Audio: Wind/room echo removal aur punchy SFX sound design.\n" +
       "• Rapid Sentence Pacing: Zero boring pauses taake retention high rahe.\n\n" +
       "Starter Reel, Pro Viral Reel, aur Monthly Growth Pack (10 Reels/month) available hain — custom quote aur showcase ke liye /video-editing visit karein ya WhatsApp karein!";
-  } else if (q.includes("elite class limo") || q.includes("portfolio") || q.includes("project")) {
+  } else if (q.includes("elite class limo") || q.includes("royal twelve") || q.includes("portfolio") || q.includes("project")) {
     text =
       "Faraz Ahmed has delivered live production websites including:\n\n" +
       "• Elite Class Limo (eliteclasslimo.ca): Luxury chauffeur & limousine website with instant ride quotation.\n" +
+      "• Royal Twelve Limo (royaltwelvelimo.com): Mississauga & Toronto executive airport/wedding limo site with 24/7 AI Concierge and quote booking.\n" +
       "• STN Trucking Ltd. (infostntrucking.ca): Commercial trucking & freight website in BC.\n" +
       "• Tabreed & Takeef (Riyadh): Arabic RTL HVAC service & booking site.\n\n" +
       "View all projects at /portfolio or message Faraz on WhatsApp (+1 437-434-8789)!";

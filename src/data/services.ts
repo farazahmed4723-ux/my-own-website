@@ -441,6 +441,7 @@ export const serviceLocalContent: Record<string, ServiceLocalContent> = {
     ],
     proof: [
       { label: "Elite Class Limo — live client website", href: "https://eliteclasslimo.ca/" },
+      { label: "Royal Twelve Limo — live client website", href: "https://royaltwelvelimo.com/" },
       { label: "STN Trucking — live client website", href: "https://infostntrucking.ca/" },
       { label: "See the full portfolio", href: "/portfolio" },
     ],

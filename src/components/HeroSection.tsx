@@ -132,7 +132,7 @@ export default function HeroSection() {
               duration={1600}
             />
             <StatCounter
-              target={3}
+              target={4}
               suffix=""
               label="Client Websites Live"
               duration={1800}

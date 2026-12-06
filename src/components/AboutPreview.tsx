@@ -10,7 +10,7 @@ import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/ScrollMotio
 const stats = [
   {
     icon: Users,
-    target: 3,
+    target: 4,
     suffix: "",
     label: "Client Websites Live",
     color: "text-sky-400",
