@@ -397,7 +397,7 @@ async function* streamKnowledgeFallback(
       "Every project is quoted individually based on your exact goals, features, and timeline — we don't publish fixed price lists online.\n\n" +
       "Whether you need a Next.js or WordPress website, a Shopify store, a 24/7 AI chatbot, workflow automation, or video editing, simply share your requirements here or contact Faraz directly:\n\n" +
       "• WhatsApp: +1 (437) 434-8789\n" +
-      "• Email: faraz.ahmed4723@gmail.com\n" +
+      "• Email: aiguidebyfaraz@gmail.com\n" +
       "• Contact Form: /contact\n\n" +
       "Aap apna project scope ya email/WhatsApp share karein — Faraz aapko tailored custom quote bhejenge!";
   } else if (q.includes("video") || q.includes("reel") || q.includes("tiktok") || q.includes("editing")) {

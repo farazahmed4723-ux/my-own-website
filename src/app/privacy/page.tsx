@@ -6,7 +6,7 @@ import { ShieldCheck } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Privacy Policy",
+  title: "Privacy Policy & Client Data Protection",
   description:
     "Privacy Policy for AI by Faraz, owned by Faraz Ahmed. Explaining how inquiry data, Supabase database encryption, and client confidentiality are handled.",
   path: "/privacy",
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
                 If you have questions regarding this Privacy Policy, please contact Faraz Ahmed directly:
               </p>
               <p className="mt-2 text-purple-300 font-medium">
-                Email: faraz.ahmed4723@gmail.com | WhatsApp: +1 (437) 434-8789
+                Email: aiguidebyfaraz@gmail.com | WhatsApp: +1 (437) 434-8789
               </p>
             </section>
           </div>

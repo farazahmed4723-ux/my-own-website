@@ -219,7 +219,6 @@ export default function AboutPreview() {
                     fill
                     className="object-cover"
                     sizes="112px"
-                    priority
                   />
                 </div>
               </div>

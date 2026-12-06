@@ -6,7 +6,7 @@ import { FileText } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Terms & Conditions",
+  title: "Terms & Conditions — Web & AI Services",
   description:
     "Terms and Conditions governing digital engineering, website development, Shopify e-commerce, and AI automation services provided by Faraz Ahmed.",
   path: "/terms",
@@ -86,7 +86,7 @@ export default function TermsPage() {
             <section>
               <h2 className="font-heading text-lg font-bold text-white mb-2">6. Inquiries & Governance</h2>
               <p>
-                For contract inquiries or questions regarding these terms, reach Faraz Ahmed directly at faraz.ahmed4723@gmail.com or WhatsApp +1 (437) 434-8789.
+                For contract inquiries or questions regarding these terms, reach Faraz Ahmed directly at aiguidebyfaraz@gmail.com or WhatsApp +1 (437) 434-8789.
               </p>
             </section>
           </div>

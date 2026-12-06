@@ -321,7 +321,7 @@ Client Projects & Portfolio (Page: /portfolio):
     content: `
 Direct Contact Channels for Faraz Ahmed:
 • WhatsApp: +1 (437) 434-8789 (Fastest response — 1-click chat: https://wa.me/14374348789)
-• Email: faraz.ahmed4723@gmail.com
+• Email: aiguidebyfaraz@gmail.com
 • Phone: +1 (437) 434-8789
 • Project Brief & Quote Form: https://www.aibyfaraz.com/contact
 • Location: Toronto, Ontario, Canada (Serving Toronto, Mississauga, the GTA & worldwide).

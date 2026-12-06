@@ -77,7 +77,7 @@ async function notifyFarazOfLead(leadSummary: string, userMessage: string, sessi
         },
         body: JSON.stringify({
           from: process.env.EMAIL_FROM || "AI by Faraz <onboarding@resend.dev>",
-          to: process.env.EMAIL_TO || "faraz.ahmed4723@gmail.com",
+          to: process.env.EMAIL_TO || "aiguidebyfaraz@gmail.com",
           subject: `🔥 New Chat Lead: ${leadSummary.slice(0, 80)}`,
           text: `A new prospective client just shared their contact details via Faraz Ahmed AI Chatbot!\n\nLead Summary: ${leadSummary}\n\nUser Message: "${userMessage}"\nSession ID: ${sessionId}\nTimestamp: ${new Date().toISOString()}\n\nFollow up immediately on WhatsApp or Email!`,
         }),

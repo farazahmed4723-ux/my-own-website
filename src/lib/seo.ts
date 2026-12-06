@@ -52,16 +52,16 @@ export function buildPageMetadata({
     robots: noIndex
       ? { index: false, follow: true }
       : {
+        index: true,
+        follow: true,
+        googleBot: {
           index: true,
           follow: true,
-          googleBot: {
-            index: true,
-            follow: true,
-            "max-video-preview": -1,
-            "max-image-preview": "large",
-            "max-snippet": -1,
-          },
+          "max-video-preview": -1,
+          "max-image-preview": "large",
+          "max-snippet": -1,
         },
+      },
     openGraph: {
       type: "website",
       locale: "en_CA",
@@ -103,7 +103,7 @@ export function buildGlobalGraphJsonLd() {
         },
         url: SITE_URL,
         image: `${SITE_URL}/images/faraz-portrait.webp`,
-        email: "faraz.ahmed4723@gmail.com",
+        email: "aiguidebyfaraz@gmail.com",
         telephone: "+14374348789",
         sameAs: [
           "https://www.linkedin.com/in/faraz-ahmad-b11b36437/",
@@ -141,7 +141,7 @@ export function buildGlobalGraphJsonLd() {
         description:
           "AI by Faraz is a Toronto-based web development and AI automation studio led by Faraz Ahmed, delivering high-converting Next.js & WordPress websites, Shopify stores, custom 24/7 AI chatbots, autonomous AI agents, and CRM workflow automations.",
         telephone: "+14374348789",
-        email: "faraz.ahmed4723@gmail.com",
+        email: "aiguidebyfaraz@gmail.com",
         address: {
           "@type": "PostalAddress",
           addressLocality: "Toronto",
@@ -170,7 +170,7 @@ export function buildGlobalGraphJsonLd() {
           {
             "@type": "ContactPoint",
             telephone: "+1-437-434-8789",
-            email: "faraz.ahmed4723@gmail.com",
+            email: "aiguidebyfaraz@gmail.com",
             contactType: "customer service",
             availableLanguage: ["English", "Urdu"],
           },

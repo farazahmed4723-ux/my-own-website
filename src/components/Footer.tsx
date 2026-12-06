@@ -41,12 +41,12 @@ export default function Footer() {
 
             <div className="flex flex-col gap-2 pt-2 text-xs text-slate-600 dark:text-gray-300">
               <a
-                href="mailto:faraz.ahmed4723@gmail.com"
+                href="mailto:aiguidebyfaraz@gmail.com"
                 className="flex items-center gap-2 hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
                 id="footer-email-link"
               >
                 <Mail className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                <span>faraz.ahmed4723@gmail.com</span>
+                <span>aiguidebyfaraz@gmail.com</span>
               </a>
               <a
                 href="tel:+14374348789"
@@ -101,7 +101,7 @@ export default function Footer() {
                 <span className="font-bold text-xs">IG</span>
               </a>
               <a
-                href="mailto:faraz.ahmed4723@gmail.com"
+                href="mailto:aiguidebyfaraz@gmail.com"
                 aria-label="Email"
                 className="w-8 h-8 rounded-full bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-400 flex items-center justify-center border border-cyan-500/30 transition-all hover:scale-110"
               >
@@ -220,10 +220,19 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/services/video-editing"
+                  href="/services/seo-performance"
                   className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
                 >
-                  <span>Video Editing</span>
+                  <span>Technical SEO</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/services/digital-solutions"
+                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
+                >
+                  <span>Cloud &amp; Digital Solutions</span>
                   <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </Link>
               </li>

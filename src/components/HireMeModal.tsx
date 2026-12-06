@@ -108,10 +108,10 @@ export default function HireMeModal({ isOpen, onClose }: HireMeModalProps) {
     {
       id: "email",
       title: "Direct Email",
-      handle: "faraz.ahmed4723@gmail.com",
+      handle: "aiguidebyfaraz@gmail.com",
       description: "Detailed RFQs, design briefs & architectural documents",
       actionText: "Send Direct Email",
-      url: "mailto:faraz.ahmed4723@gmail.com?subject=Project%20Inquiry%20-%20AI%20by%20Faraz",
+      url: "mailto:aiguidebyfaraz@gmail.com?subject=Project%20Inquiry%20-%20AI%20by%20Faraz",
       badge: "Official Inbox",
       badgeColor:
         "bg-purple-50 dark:bg-purple-500/15 border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300",
@@ -161,11 +161,11 @@ export default function HireMeModal({ isOpen, onClose }: HireMeModalProps) {
                 <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[2px] bg-gradient-to-tr from-[#25D366] via-[#8B5CF6] to-[#E1306C] shadow-lg shrink-0">
                   <div className="relative w-full h-full rounded-full overflow-hidden bg-slate-900">
                     <Image
-                      src="/images/faraz-profile.jpg"
+                      src="/images/faraz-profile.webp"
                       alt="Faraz Ahmed"
                       fill
+                      sizes="56px"
                       className="object-cover"
-                      priority
                     />
                   </div>
                   <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white dark:border-[#0B0E23] animate-pulse" />

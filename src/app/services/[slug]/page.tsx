@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { servicesData, serviceSeo, serviceLocalContent } from "@/data/services";
+import { servicesData, serviceSeo, serviceLocalContent, serviceRelatedSlugs } from "@/data/services";
 import {
   Cpu,
   Bot,
@@ -92,6 +92,10 @@ export default function ServiceDetailPage({ params }: ServicePageProps) {
   ]);
   const serviceJsonLd = buildServiceDetailJsonLd(service);
   const local = serviceLocalContent[service.slug];
+  const relatedSlugs = serviceRelatedSlugs[service.slug] ?? ["website-development", "ai-chatbots", "seo-performance"];
+  const relatedServices = relatedSlugs
+    .map((slug) => servicesData.find((s) => s.slug === slug))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
   const serviceFaqJsonLd = local
     ? {
         "@context": "https://schema.org",
@@ -174,11 +178,11 @@ export default function ServiceDetailPage({ params }: ServicePageProps) {
 
             <div className="flex flex-wrap items-center gap-4">
               <Link
-                href={`/contact?service=${service.slug}`}
+                href="/contact"
                 id="service-cta-inquire"
                 className="px-7 py-3.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] text-white font-semibold text-sm shadow-[0_0_20px_rgba(139,92,246,0.5)] hover:scale-105 transition-all flex items-center gap-2"
               >
-                <span>Request {service.title} Consultation</span>
+                <span>Get a free quote</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
@@ -190,6 +194,12 @@ export default function ServiceDetailPage({ params }: ServicePageProps) {
                 <Phone className="w-4 h-4" />
                 <span>Discuss on WhatsApp</span>
               </a>
+              <Link
+                href="/portfolio"
+                className="px-5 py-3.5 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-white font-medium text-sm transition-colors"
+              >
+                View Portfolio
+              </Link>
             </div>
           </div>
         </div>
@@ -389,6 +399,50 @@ export default function ServiceDetailPage({ params }: ServicePageProps) {
           </div>
         )}
 
+        {/* Related Services (Contextual Internal Linking) */}
+        {relatedServices.length > 0 && (
+          <div className="mb-16">
+            <div className="mb-8">
+              <span className="text-xs font-semibold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                Related Capabilities
+              </span>
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+                Complementary Services
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {relatedServices.map((rel) => {
+                const targetHref =
+                  rel.slug === "video-editing" ? "/video-editing" : `/services/${rel.slug}`;
+                return (
+                  <Link
+                    key={rel.id}
+                    href={targetHref}
+                    className="group p-6 rounded-2xl glass-card border border-slate-200/90 dark:border-white/10 hover:border-purple-500/50 transition-all shadow-sm flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                        {rel.badge}
+                      </span>
+                      <h3 className="font-heading text-base font-bold text-slate-900 dark:text-white mt-1.5 mb-2 group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors">
+                        {rel.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 dark:text-gray-400 leading-relaxed mb-4">
+                        {rel.shortDescription}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-600 dark:text-purple-300">
+                      <span>Explore {rel.title}</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Bottom CTA */}
         <div className="rounded-3xl p-8 sm:p-12 glass-card border border-purple-200 dark:border-purple-500/40 text-center relative overflow-hidden shadow-lg">
           <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-3">
@@ -399,16 +453,25 @@ export default function ServiceDetailPage({ params }: ServicePageProps) {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
-              href={`/contact?service=${service.slug}`}
+              href="/contact"
               className="px-8 py-3.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] text-white font-semibold text-sm shadow-[0_0_20px_rgba(139,92,246,0.5)] hover:scale-105 transition-all"
             >
-              Start Project Inquiry
+              Get a free quote
             </Link>
-            <Link
-              href="/services"
-              className="px-7 py-3.5 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-white font-medium text-sm transition-colors"
+            <a
+              href="https://wa.me/14374348789"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-white font-medium text-sm inline-flex items-center gap-2 transition-all"
             >
-              Browse Other Services
+              <Phone className="w-4 h-4" />
+              <span>WhatsApp Faraz</span>
+            </a>
+            <Link
+              href="/portfolio"
+              className="px-6 py-3.5 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-white font-medium text-sm transition-colors"
+            >
+              View Client Portfolio
             </Link>
           </div>
         </div>

@@ -430,14 +430,27 @@ export interface ServiceLocalContent {
 const QUOTE_NOTE =
   "Send your requirements on WhatsApp (+1 437-434-8789) or through the contact form and Faraz will reply with a clear quote and timeline.";
 
+export const serviceRelatedSlugs: Record<string, string[]> = {
+  "website-development": ["wordpress-development", "seo-performance", "ai-chatbots"],
+  "wordpress-development": ["website-development", "ecommerce-solutions", "seo-performance"],
+  "ai-chatbots": ["ai-agents", "ai-automation", "website-development"],
+  "ai-automation": ["ai-agents", "ai-chatbots", "custom-software-development"],
+  "digital-solutions": ["website-development", "custom-software-development", "ecommerce-solutions"],
+  "seo-performance": ["website-development", "wordpress-development", "digital-solutions"],
+  "ai-agents": ["ai-automation", "ai-chatbots", "custom-software-development"],
+  "ecommerce-solutions": ["wordpress-development", "seo-performance", "ai-automation"],
+  "custom-software-development": ["website-development", "ai-agents", "digital-solutions"],
+  "video-editing": ["website-development", "seo-performance", "ai-chatbots"],
+};
+
 export const serviceLocalContent: Record<string, ServiceLocalContent> = {
   "website-development": {
     heading: "Website Development in Toronto",
     paragraphs: [
-      "AI by Faraz is a Toronto-based, one-person web development studio. When you hire Faraz, the person who quotes your project is the same person who writes the code — no account managers and no hand-off to a junior team.",
-      "Most small-business websites — for a service company, a clinic, a limo or a trucking business — launch in 1 to 2 weeks. Larger custom web applications usually take 2 to 4 weeks, with private staging links so you can review progress before anything goes live.",
-      "Every site is built SEO-ready from day one: clear page titles and meta descriptions, an XML sitemap, Schema.org structured data and mobile-first layouts, so Google understands which Toronto searches your business should appear for.",
-      "Faraz works with businesses across Toronto and the GTA — Mississauga, Brampton, Vaughan, Markham and beyond — and with clients across Canada and abroad, over WhatsApp, email or a video call.",
+      "AI by Faraz is a Toronto-based, one-person web development studio led directly by Faraz Ahmed (2+ years of hands-on full-stack experience). When you work with a solo developer instead of a layered agency, the engineer scoping your architecture and quote is the same person writing every component, API route, and database migration — with zero hand-offs to junior subcontractors.",
+      "For businesses across Toronto, Mississauga, Brampton, Vaughan, Markham, and the Greater Toronto Area, speed and clarity drive conversions. Whether you run a local transportation fleet, chauffeur service, clinic, home-service company, or consulting practice, your website must load cleanly on mobile cellular networks and make it effortless for visitors to request a quote or message you on WhatsApp.",
+      "Every custom website is engineered around the right tool for your workflow: Next.js with TypeScript and Tailwind CSS when you want fast interactive quote tools, multi-page performance, or custom portals, and clean custom WordPress when your internal team needs a familiar publishing dashboard. Builds include semantic HTML5 structure, responsive breakpoints tested across phone, tablet, and desktop, XML sitemaps, canonical tags, Open Graph social previews, and Schema.org structured data so search engines accurately index your Toronto services.",
+      "Most focused small-business websites launch within 1 to 2 weeks, while larger custom web platforms and booking systems take 2 to 4 weeks with weekly milestone reviews and private staging links before going live. You receive full ownership of the codebase, deployment setup on modern cloud infrastructure such as Vercel, and direct post-launch support over WhatsApp, email, or video call.",
     ],
     proof: [
       { label: "Elite Class Limo — live client website", href: "https://eliteclasslimo.ca/" },
@@ -448,43 +461,47 @@ export const serviceLocalContent: Record<string, ServiceLocalContent> = {
     faqs: [
       {
         question: "How much does a website cost in Toronto?",
-        answer: `Every project is quoted individually, because the price depends on the number of pages, custom features (booking forms, quote calculators, payments), integrations and who supplies the content. ${QUOTE_NOTE}`,
+        answer: `Every project is quoted individually, because the scope depends on the number of pages, custom features (booking forms, quote calculators, payments), integrations and who supplies the content. ${QUOTE_NOTE}`,
       },
       {
         question: "Should my business website use Next.js or WordPress?",
         answer:
-          "WordPress is a great fit when your team wants to edit pages and blog posts without a developer. Next.js is the better choice for custom web apps, booking or quote tools, and sites where speed and flexibility matter most. Faraz builds with both and recommends one after hearing your goals.",
+          "WordPress is a strong fit when your team wants to edit pages and blog posts without touching code. Next.js is the better choice for custom web apps, interactive quote tools, and sites where speed and architectural flexibility matter most. Faraz builds with both and recommends the best fit after reviewing your goals.",
       },
       {
         question: "How long does it take to build a business website?",
         answer:
-          "A focused landing page or small-business website typically takes 1 to 2 weeks from discovery to launch. Custom web applications usually take 2 to 4 weeks, with weekly milestone reviews.",
+          "A focused landing page or small-business website typically takes 1 to 2 weeks from discovery to launch. Custom web applications usually take 2 to 4 weeks, with weekly milestone reviews and staging previews.",
       },
       {
         question: "Will my website be optimized for Google and mobile phones?",
         answer:
-          "Yes. Every build includes a technical SEO foundation — page titles, meta descriptions, sitemap, structured data and Open Graph previews — and is designed mobile-first and tested on phone, tablet and desktop.",
+          "Yes. Every build includes a technical SEO foundation — page titles, meta descriptions, canonical URLs, sitemap, structured data and Open Graph previews — and is built mobile-first and tested across mobile, tablet and desktop.",
       },
       {
         question: "Do you work with businesses outside Toronto?",
         answer:
-          "Yes. Faraz is based in Toronto and works with clients across the GTA, the rest of Canada and internationally — client work includes a trucking company in British Columbia and an HVAC business in Riyadh.",
+          "Yes. Faraz is based in Toronto and works with clients across the GTA, Canada and internationally — live client work includes a trucking company in British Columbia and an HVAC service business in Riyadh.",
       },
       {
         question: "What happens after my website launches?",
         answer:
-          "Every completed project includes post-launch testing and warranty support. Ongoing maintenance — updates, monitoring and new features — is available if you need it.",
+          "Every completed project includes post-launch verification and warranty support to resolve bugs in delivered work. Ongoing maintenance — updates, monitoring and new features — is available whenever you need it.",
       },
     ],
   },
   "wordpress-development": {
     heading: "WordPress Developer in Toronto",
     paragraphs: [
-      "Faraz builds custom WordPress websites for Toronto and GTA businesses — lightweight themes without a pile of plugins, or Elementor Pro and Bricks Builder layouts when your team wants drag-and-drop editing.",
-      "WooCommerce stores, booking and quote forms, custom post types and ACF Pro fields are all handled in-house, along with caching, security hardening, SSL and automated backups.",
-      "At handover you get full admin access and a walkthrough of how to edit your own pages, so small changes never have to wait for a developer.",
+      "Faraz builds fast, maintainable WordPress websites for Toronto and GTA businesses — focusing on clean code and lightweight themes instead of installing dozens of conflicting plugins that slow down mobile visitors and break during routine updates.",
+      "Depending on how your team works, builds are structured either as a lean custom WordPress theme or with Elementor Pro and Bricks Builder templates paired with Advanced Custom Fields (ACF Pro). That lets your marketing or office staff update text, service pages, blog articles, fleet photos, or promotional banners in minutes without waiting on a developer.",
+      "For online stores and local service companies across Mississauga, Toronto, Brampton, and Markham, Faraz configures WooCommerce storefronts, custom product filters, quote request forms, Stripe or PayPal payments, and WhatsApp lead routing. Every build ships with SSL configuration, security hardening, page and object caching, image optimization, and automated backup schedules.",
+      "Before launch, your site is reviewed on mobile and desktop viewports alongside Google-friendly title tags, clean URL slugs, and XML sitemaps. At handover, you receive full administrator ownership, hosting and DNS guidance if needed, and a practical walkthrough so your team can manage day-to-day edits confidently.",
     ],
-    proof: [{ label: "See WordPress and client work in the portfolio", href: "/portfolio" }],
+    proof: [
+      { label: "Elite Class Limo — live client website", href: "https://eliteclasslimo.ca/" },
+      { label: "See WordPress and client work in the portfolio", href: "/portfolio" },
+    ],
     faqs: [
       {
         question: "How much does a WordPress website cost in Toronto?",
@@ -493,22 +510,22 @@ export const serviceLocalContent: Record<string, ServiceLocalContent> = {
       {
         question: "Can you speed up or fix my existing WordPress website?",
         answer:
-          "Yes. Faraz audits plugins, hosting and page weight, then applies caching, image optimization and security hardening. Migrations to new hosting or a new theme are also available.",
+          "Yes. Faraz audits installed plugins, theme weight, scripts and hosting configuration, then trims bloat, compresses oversized assets, configures caching and applies security hardening.",
       },
       {
         question: "Will I be able to edit the website myself?",
         answer:
-          "Yes. Every WordPress project ends with a dashboard handover and training, so you can update text, images and blog posts on your own.",
+          "Yes. Every WordPress project concludes with full admin handover and training so you can update text, photos, service details and blog posts independently.",
       },
       {
-        question: "Custom theme or Elementor — which is better?",
+        question: "Custom WordPress theme or Elementor/Bricks — which is better?",
         answer:
-          "A custom theme is the leanest and fastest option. Elementor Pro or Bricks Builder is better if your team wants to rearrange page layouts without code. Faraz recommends one based on how you plan to manage the site.",
+          "A custom theme is the lightest and easiest to keep fast long term. Elementor Pro or Bricks Builder is helpful when your team wants visual drag-and-drop control over new landing pages. Faraz recommends the best option during discovery.",
       },
       {
         question: "How long does a WordPress website take?",
         answer:
-          "A typical business website takes 1 to 2 weeks. WooCommerce stores and sites with custom functionality take longer; you get a timeline with the quote.",
+          "A focused small-business WordPress site typically takes 1 to 2 weeks. WooCommerce stores and custom booking builds take longer; a clear milestone timeline is included with your quote.",
       },
     ],
   },
@@ -551,35 +568,39 @@ export const serviceLocalContent: Record<string, ServiceLocalContent> = {
   "ai-agents": {
     heading: "AI Agent Development in Toronto",
     paragraphs: [
-      "A chatbot answers questions; an AI agent does work. Faraz builds AI agents for Toronto and GTA small businesses that can use tools — search a database, draft and send an email, update a CRM or call an API — to finish multi-step tasks.",
-      "Sensitive actions include a human approval step, every action is logged, and each agent only gets the permissions it needs. That keeps you in control while the repetitive work runs on its own.",
-      "Agents connect to the tools you already use, such as Google Workspace, Slack, Notion and popular CRMs. Most agent and automation projects take 2 to 4 weeks with weekly reviews.",
+      "A standard chatbot replies to visitor questions; an AI agent completes multi-step work using real business tools. Faraz builds custom AI agents for Toronto and GTA businesses that reason across your workflows, look up records in databases, call REST APIs, draft customer follow-ups, and update your CRM automatically.",
+      "Every business AI agent is architected with strict safety boundaries rather than open-ended permissions. Tool access is scoped only to approved endpoints, sensitive external actions (such as dispatching client emails, modifying billing records, or publishing updates) require explicit human-in-the-loop approval checkpoints, and each execution step is logged for full traceability.",
+      "Agents integrate cleanly with the stack Toronto teams already rely on — including Next.js web portals, Supabase/PostgreSQL databases, Google Workspace, Slack, Notion, HubSpot, Airtable, and n8n or Make webhook pipelines. Because the architecture separates tool definitions from the underlying LLM provider (OpenAI, Gemini, or Anthropic), your models can be upgraded later without rewriting core business logic.",
+      "During a typical 2 to 4 week build, Faraz breaks your workflow into small, testable agent tasks, validates edge cases with realistic inputs, and delivers staged demos every week so your operations team can inspect outputs before moving to live production.",
     ],
-    proof: [{ label: "See AI agent and automation work in the portfolio", href: "/portfolio" }],
+    proof: [
+      { label: "See AI agent and portfolio work", href: "/portfolio" },
+      { label: "Royal Twelve Limo — AI Concierge in production", href: "https://royaltwelvelimo.com/" },
+    ],
     faqs: [
       {
         question: "What is the difference between an AI agent and a chatbot?",
         answer:
-          "A chatbot replies to messages. An AI agent can reason through a task and take actions with tools — for example, look up a customer, draft a follow-up email and log it in your CRM.",
+          "A chatbot answers visitor questions and captures leads in conversation. An AI agent can plan and execute multi-step tasks using tools — such as checking database availability, summarizing client files, drafting a personalized reply and updating your CRM.",
       },
       {
         question: "How much does a custom AI agent cost?",
-        answer: `It depends on how many steps and tools the agent uses and how much testing it needs, so every agent is quoted individually. ${QUOTE_NOTE}`,
+        answer: `It depends on how many steps and tools the agent connects to, the approval rules required and the testing scope, so every AI agent is quoted individually. ${QUOTE_NOTE}`,
       },
       {
         question: "Is it safe to let an AI agent act for my business?",
         answer:
-          "Agents are given permission-scoped access, include human-in-the-loop checkpoints for sensitive actions, and keep a full audit log of what they did.",
+          "Yes, when designed properly. Agents receive least-privilege tool permissions, use validation schemas before calling APIs, include human-approval checkpoints for sensitive actions and keep structured audit logs.",
       },
       {
-        question: "What tasks can an AI agent handle for a small business?",
+        question: "What tasks can an AI agent handle for a Toronto small business?",
         answer:
-          "Common examples are research summaries, customer onboarding steps, monitoring data for unusual changes, and drafting brand-aligned marketing copy for review.",
+          "Practical use cases include lead enrichment and qualification, customer onboarding document checks, structured meeting or ticket summaries, operational anomaly alerts and drafting brand-aligned proposals for human review.",
       },
       {
         question: "How long does it take to build an AI agent?",
         answer:
-          "Most AI agent and multi-step automation projects take 2 to 4 weeks, including testing with real examples before going live.",
+          "Most custom AI agent and multi-step tool-calling workflows take 2 to 4 weeks from workflow mapping through guardrail testing and staged production launch.",
       },
     ],
   },
@@ -663,12 +684,52 @@ export const serviceLocalContent: Record<string, ServiceLocalContent> = {
       {
         question: "Can you guarantee first-page rankings on Google?",
         answer:
-          "No honest provider can — Google itself says there is no way to pay for a better ranking. What Faraz guarantees is a technically clean, fast website that gives your content and reviews the best chance to rank.",
+          "No honest provider can — Google itself says there is no way to pay for a better ranking. What Faraz guarantees is a technically clean, fast website that gives your content and content structure the best chance to rank.",
       },
       {
         question: "How soon will I see results?",
         answer:
-          "Technical fixes take effect as Google recrawls your pages, which can take days to several weeks. Ranking changes depend on competition and on content and reviews, so they usually take longer.",
+          "Technical fixes take effect as Google recrawls your pages, which can take days to several weeks. Ranking changes depend on competition and ongoing content, so they usually take longer.",
+      },
+    ],
+  },
+  "digital-solutions": {
+    heading: "Cloud Infrastructure & API Integrations in Toronto",
+    paragraphs: [
+      "Reliable digital products depend on solid hosting, domain DNS configuration, payment gateways, and clean API connections underneath the interface. Faraz helps Toronto and GTA businesses connect cloud hosting on Vercel or AWS, configure PostgreSQL and Supabase backends, and wire Stripe or PayPal checkouts cleanly.",
+      "Deliverability and domain health are also handled properly — setting up SPF, DKIM, and DMARC records alongside transactional mail providers such as Resend so customer receipts and inquiry notifications reach inboxes reliably.",
+    ],
+    proof: [{ label: "Explore live systems in the portfolio", href: "/portfolio" }],
+    faqs: [
+      {
+        question: "Can you fix DNS, SSL or email deliverability issues for my domain?",
+        answer: `Yes. Faraz audits registrar DNS zones, SSL provisioning, and SPF/DKIM/DMARC records cleanly without disrupting active websites. ${QUOTE_NOTE}`,
+      },
+      {
+        question: "How are cloud & API integration projects quoted?",
+        answer: `Every integration scope is quoted individually after reviewing the platforms, payment gateways, or databases involved. ${QUOTE_NOTE}`,
+      },
+    ],
+  },
+  "custom-software-development": {
+    heading: "Custom Web Apps & Software Development in Toronto",
+    paragraphs: [
+      "When off-the-shelf SaaS tools force your team into messy workarounds or manual spreadsheets, a tailored web application saves hours every week. Faraz builds custom software, client portals, quote calculators, and internal operations dashboards in Toronto using Next.js, TypeScript, Node.js, and Supabase PostgreSQL.",
+      "Every system is engineered with role-based access control, clean database schemas, responsive desktop and mobile screens, and weekly staging demos so stakeholders can validate features throughout development.",
+    ],
+    proof: [
+      { label: "Royal Twelve Limo — live quote & portal build", href: "https://royaltwelvelimo.com/" },
+      { label: "See custom builds in the portfolio", href: "/portfolio" },
+    ],
+    faqs: [
+      {
+        question: "Do I own the source code for custom software?",
+        answer:
+          "Yes. Upon project completion per the service agreement, full source code and repository ownership transfer directly to your business.",
+      },
+      {
+        question: "How long does a custom web app or MVP take?",
+        answer: `Focused portals and internal tools typically ship in 2 to 4 weeks, while larger multi-role SaaS MVPs take 3 to 6 weeks. ${QUOTE_NOTE}`,
       },
     ],
   },

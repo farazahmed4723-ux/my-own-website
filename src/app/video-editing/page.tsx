@@ -388,6 +388,51 @@ export default function VideoEditingPage() {
         </div>
 
         {/* ========================================================
+            RELATED SERVICES & PORTFOLIO LINKS
+            ======================================================== */}
+        <div className="mb-16 max-w-4xl mx-auto">
+          <div className="p-6 sm:p-8 rounded-2xl glass-card border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                Complete Digital Presence
+              </span>
+              <h2 className="font-heading text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1">
+                Pair Video Editing With a Website or AI Assistant
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-gray-400 mt-1">
+                Explore client builds and complementary Toronto development services.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/services/website-development"
+                className="px-3.5 py-2 rounded-lg bg-purple-100 dark:bg-purple-900/25 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold hover:border-purple-500 transition-colors"
+              >
+                Website Development
+              </Link>
+              <Link
+                href="/services/ai-chatbots"
+                className="px-3.5 py-2 rounded-lg bg-purple-100 dark:bg-purple-900/25 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold hover:border-purple-500 transition-colors"
+              >
+                AI Chatbots
+              </Link>
+              <Link
+                href="/services/seo-performance"
+                className="px-3.5 py-2 rounded-lg bg-purple-100 dark:bg-purple-900/25 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold hover:border-purple-500 transition-colors"
+              >
+                Technical SEO
+              </Link>
+              <Link
+                href="/portfolio"
+                className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-300 text-xs font-semibold hover:border-purple-500 transition-colors"
+              >
+                View Portfolio
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* ========================================================
             FINAL BOTTOM CTA BAND
             ======================================================== */}
         <div className="p-8 sm:p-14 rounded-3xl bg-gradient-to-r from-purple-900/60 via-indigo-900/60 to-blue-900/60 text-white border border-purple-500/40 text-center relative overflow-hidden shadow-2xl">
@@ -408,15 +453,24 @@ export default function VideoEditingPage() {
               Bas raw phone recording send karein — captions, 3D text layers, SFX, aur dynamic cuts ke sath 24–48 hours mein final reel haasil karein.
             </p>
 
-            <a
-              href="https://wa.me/14374348789?text=Hi%20Faraz,%20I%20have%20raw%20video%20footage%20and%20want%20to%20get%20started"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-black font-extrabold text-sm sm:text-base shadow-[0_0_35px_rgba(37,211,102,0.4)] transition-all hover:scale-105"
-            >
-              <MessageCircle className="w-5 h-5 fill-black" />
-              <span>WhatsApp Par Baat Karein</span>
-            </a>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <a
+                href="https://wa.me/14374348789?text=Hi%20Faraz,%20I%20have%20raw%20video%20footage%20and%20want%20to%20get%20started"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-black font-extrabold text-sm sm:text-base shadow-[0_0_35px_rgba(37,211,102,0.4)] transition-all hover:scale-105"
+              >
+                <MessageCircle className="w-5 h-5 fill-black" />
+                <span>WhatsApp Par Baat Karein</span>
+              </a>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base transition-all"
+              >
+                <span>Get a free quote</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>

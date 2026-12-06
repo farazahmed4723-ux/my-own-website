@@ -12,7 +12,7 @@ export const BOT_CONFIG = {
   location: "Toronto, Ontario, Canada",
   whatsappNumber: "+1 (437) 434-8789",
   whatsappUrl: "https://wa.me/14374348789",
-  email: "faraz.ahmed4723@gmail.com",
+  email: "aiguidebyfaraz@gmail.com",
   phone: "+14374348789",
   contactUrl: "/contact",
   servicesUrl: "/services",

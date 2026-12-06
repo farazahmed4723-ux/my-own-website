@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import {
   Mail,
@@ -40,6 +40,8 @@ export default function ContactPageClient() {
   const [responseMessage, setResponseMessage] = useState("");
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
   const [isLiveDelivery, setIsLiveDelivery] = useState<boolean | null>(null);
+  const submittingLockRef = useRef(false);
+  const trackedSubmissionsRef = useRef<Set<string>>(new Set());
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -52,6 +54,7 @@ export default function ContactPageClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingLockRef.current) return;
 
     if (!formData.name.trim() || formData.name.trim().length < 2) {
       setStatus("error");
@@ -71,6 +74,10 @@ export default function ContactPageClient() {
       return;
     }
 
+    const selectedService = formData.service || "General Consultation";
+    const submissionKey = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    submittingLockRef.current = true;
     setStatus("submitting");
     setResponseMessage("");
     setReferenceCode(null);
@@ -87,11 +94,11 @@ export default function ContactPageClient() {
           name: formData.name,
           email: formData.email,
           phone: formData.phone || "Not provided",
-          service: formData.service,
+          service: selectedService,
           budget: formData.budget || "Not specified",
           message: formData.description,
           description: formData.description,
-          _subject: `New Project Inquiry: ${formData.name} — ${formData.service}`,
+          _subject: `New Project Inquiry: ${formData.name} — ${selectedService}`,
         }),
       });
 
@@ -112,19 +119,34 @@ export default function ContactPageClient() {
 
       let internalRefCode: string | null = null;
       let internalMsg: string | null = null;
+      let internalFormspreeOk = false;
       if (internalRes.status === "fulfilled" && internalRes.value.ok) {
         try {
           const internalData = await internalRes.value.json();
           internalRefCode = internalData.referenceCode || null;
           internalMsg = internalData.message || null;
-        } catch {}
+          internalFormspreeOk = Boolean(internalData?.storage?.formspree);
+        } catch { }
       }
 
-      if (isFormspreeOk || internalRefCode) {
+      const formspreeConfirmed = isFormspreeOk || internalFormspreeOk;
+
+      if (formspreeConfirmed || internalRefCode) {
+        // Fire GA4 generate_lead only after Formspree confirms success, once per submission, without PII.
+        if (formspreeConfirmed && !trackedSubmissionsRef.current.has(submissionKey)) {
+          trackedSubmissionsRef.current.add(submissionKey);
+          const w = window as Window & { gtag?: (...args: unknown[]) => void };
+          if (typeof w.gtag === "function") {
+            w.gtag("event", "generate_lead", {
+              service: selectedService,
+            });
+          }
+        }
+
         setStatus("success");
         setResponseMessage(
           internalMsg ||
-            `Thank you, ${formData.name}! Your inquiry has been delivered directly to Faraz Ahmed via Formspree. Expect a personal reply within 24 hours.`
+          `Thank you, ${formData.name}! Your inquiry has been delivered directly to Faraz Ahmed via Formspree. Expect a personal reply within 24 hours.`
         );
         setReferenceCode(
           internalRefCode || `FSP-${Date.now().toString(36).toUpperCase()}`
@@ -148,6 +170,8 @@ export default function ContactPageClient() {
     } catch {
       setStatus("error");
       setResponseMessage("Network error. Please try reaching out directly via WhatsApp or email.");
+    } finally {
+      submittingLockRef.current = false;
     }
   };
 
@@ -208,11 +232,11 @@ export default function ContactPageClient() {
                       Direct Email
                     </span>
                     <a
-                      href="mailto:faraz.ahmed4723@gmail.com"
+                      href="mailto:aiguidebyfaraz@gmail.com"
                       id="contact-page-email-link"
                       className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
                     >
-                      faraz.ahmed4723@gmail.com
+                      aiguidebyfaraz@gmail.com
                     </a>
                     <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
                       Monitored daily with 24-hour turnaround.
@@ -351,11 +375,10 @@ export default function ContactPageClient() {
               {/* Status Alert Banners */}
               {status === "success" && (
                 <div
-                  className={`p-5 rounded-2xl mb-8 flex items-start gap-3.5 text-xs sm:text-sm leading-relaxed ${
-                    isLiveDelivery
+                  className={`p-5 rounded-2xl mb-8 flex items-start gap-3.5 text-xs sm:text-sm leading-relaxed ${isLiveDelivery
                       ? "bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200"
                       : "bg-purple-50 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-500/40 text-purple-800 dark:text-purple-200"
-                  }`}
+                    }`}
                 >
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div>
