@@ -52,9 +52,11 @@ export default function ContactPageClient() {
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submittingLockRef.current) return;
+
+    const nativeFormData = new FormData(e.currentTarget);
 
     if (!formData.name.trim() || formData.name.trim().length < 2) {
       setStatus("error");
@@ -74,7 +76,8 @@ export default function ContactPageClient() {
       return;
     }
 
-    const selectedService = formData.service || "General Consultation";
+    const selectedService =
+      (nativeFormData.get("service") as string) || formData.service || "not specified";
     const submissionKey = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     submittingLockRef.current = true;
@@ -138,7 +141,7 @@ export default function ContactPageClient() {
           const w = window as Window & { gtag?: (...args: unknown[]) => void };
           if (typeof w.gtag === "function") {
             w.gtag("event", "generate_lead", {
-              service: selectedService,
+              service: nativeFormData.get("service") || "not specified",
             });
           }
         }
