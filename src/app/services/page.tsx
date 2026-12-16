@@ -12,6 +12,7 @@ import {
   Globe,
   Layers,
   Film,
+  Car,
   ArrowRight,
   CheckCircle2,
   Sparkles,
@@ -81,7 +82,7 @@ export default function ServicesPage() {
             Intelligent Services Designed For <span className="gradient-text-purple">Growth & Automation</span>
           </h1>
           <p className="text-base sm:text-lg text-slate-600 dark:text-gray-300 leading-relaxed">
-            Faraz Ahmed provides end-to-end web engineering, custom AI integrations, and process automation. Review the 6 core service offerings below or click into any discipline for a detailed walkthrough.
+            Faraz Ahmed provides end-to-end web engineering, custom AI integrations, and process automation. Review the core service offerings below or click into any discipline for a detailed walkthrough.
           </p>
         </div>
 
@@ -156,6 +157,71 @@ export default function ServicesPage() {
               </div>
             );
           })}
+
+          {/* Industry-Specific: Limo & Chauffeur Website Development */}
+          <div className="rounded-2xl p-7 bg-white dark:bg-[#0f142e] border border-slate-200/90 dark:border-white/10 hover:border-purple-500/40 transition-all duration-300 flex flex-col justify-between shadow-sm dark:shadow-none hover:shadow-[0_0_35px_rgba(139,92,246,0.25)] hover:-translate-y-1">
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-600/20 border border-purple-300 dark:border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-300">
+                  <Car className="w-6 h-6" />
+                </div>
+                <span className="text-[11px] font-semibold uppercase px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200/90 dark:border-white/10 text-slate-700 dark:text-gray-300">
+                  Industry Solution
+                </span>
+              </div>
+
+              <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white mb-2">
+                Website Development for Limo &amp; Chauffeur Companies
+              </h2>
+              <p className="text-xs text-purple-600 dark:text-purple-400 font-medium mb-4">
+                Online Quote Requests, Fleet Pages &amp; Mobile-First Design
+              </p>
+              <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed mb-6">
+                Tailored websites for limousine and chauffeur operators across Canada and the US — clear fleet pages, online booking request flows, and one-tap WhatsApp and phone contact.
+              </p>
+
+              <div className="space-y-2 mb-6 pt-4 border-t border-slate-100 dark:border-white/[0.08]">
+                {[
+                  "Online quote and booking request flow",
+                  "Fleet pages with capacity details",
+                  "Service-area & airport transfer pages",
+                  "Mobile-first speed & one-tap WhatsApp",
+                ].map((f, i) => (
+                  <div key={i} className="flex items-start gap-2 text-xs text-slate-700 dark:text-gray-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0" />
+                    <span>{f}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 mb-6">
+                {["Next.js", "WordPress", "Booking Flows", "Mobile-First SEO"].map((t, i) => (
+                  <span
+                    key={i}
+                    className="text-[10px] px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-gray-400 font-medium"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 dark:border-white/[0.08] flex items-center justify-between">
+              <Link
+                href="/services/limo-website-development"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors"
+              >
+                <span>Limo website development</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/contact?service=limo-website-development"
+                className="text-[11px] font-medium text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+              >
+                Inquire Now
+              </Link>
+            </div>
+          </div>
         </div>
 
         {/* Custom Project Callout */}

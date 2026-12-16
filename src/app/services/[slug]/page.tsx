@@ -338,6 +338,19 @@ export default function ServiceDetailPage({ params }: ServicePageProps) {
                 </p>
               ))}
 
+              {service.slug === "website-development" && (
+                <p className="text-sm text-slate-700 dark:text-gray-300 leading-relaxed mt-4">
+                  Building for a specific industry? See my{" "}
+                  <Link
+                    href="/services/limo-website-development"
+                    className="font-semibold text-purple-600 dark:text-purple-400 underline underline-offset-4 hover:text-purple-800 dark:hover:text-purple-300 transition-colors"
+                  >
+                    limo website development
+                  </Link>{" "}
+                  page.
+                </p>
+              )}
+
               {local.proof && local.proof.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-6">
                   {local.proof.map((item, idx) =>

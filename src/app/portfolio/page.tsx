@@ -166,7 +166,7 @@ export default function PortfolioPage() {
 
                     {/* Live Button */}
                     {project.liveUrl && (
-                      <div>
+                      <div className="flex flex-wrap items-center gap-3">
                         <a
                           href={project.liveUrl}
                           target="_blank"
@@ -177,6 +177,15 @@ export default function PortfolioPage() {
                           <span>Visit Live Website</span>
                           <ExternalLink className="w-4 h-4" />
                         </a>
+                        {project.slug === "royal-twelve-limo" && (
+                          <Link
+                            href="/services/limo-website-development"
+                            className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-200 hover:border-purple-500/40 hover:text-purple-600 dark:hover:text-purple-300 text-sm font-semibold transition-all"
+                          >
+                            <span>See how I build limo websites</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        )}
                       </div>
                     )}
                   </div>

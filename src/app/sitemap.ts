@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { servicesData } from "@/data/services";
 import { SITE_URL } from "@/lib/seo";
 
+const DEC_16_2026_UPDATE = new Date("2026-12-16T00:00:00Z");
 const DEC_2026_UPDATE = new Date("2026-12-06T00:00:00Z");
 const NOV_2026_UPDATE = new Date("2026-11-28T00:00:00Z");
 
@@ -15,9 +16,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${SITE_URL}/services`,
-      lastModified: DEC_2026_UPDATE,
+      lastModified: DEC_16_2026_UPDATE,
       changeFrequency: "weekly",
       priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/services/limo-website-development`,
+      lastModified: DEC_16_2026_UPDATE,
+      changeFrequency: "weekly",
+      priority: 0.9,
     },
     {
       url: `${SITE_URL}/contact`,
@@ -27,7 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${SITE_URL}/portfolio`,
-      lastModified: DEC_2026_UPDATE,
+      lastModified: DEC_16_2026_UPDATE,
       changeFrequency: "weekly",
       priority: 0.9,
     },
@@ -68,7 +75,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .filter((service) => service.slug !== "video-editing")
     .map((service) => ({
       url: `${SITE_URL}/services/${service.slug}`,
-      lastModified: DEC_2026_UPDATE,
+      lastModified:
+        service.slug === "website-development" ? DEC_16_2026_UPDATE : DEC_2026_UPDATE,
       changeFrequency: "weekly",
       priority: 0.9,
     }));
