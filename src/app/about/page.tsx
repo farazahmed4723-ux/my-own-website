@@ -1,35 +1,38 @@
 import React from "react";
 import Link from "next/link";
 import { Metadata } from "next";
-import {
-  ShieldCheck,
-  CheckCircle2,
-  Phone,
-  Sparkles,
-  Award,
-} from "lucide-react";
-import TechProficiencySection from "@/components/TechProficiencySection";
-import FounderJourneyCard from "@/components/FounderJourneyCard";
-import FounderShowcaseCard from "@/components/FounderShowcaseCard";
+import { ArrowRight, Check, ExternalLink } from "lucide-react";
+import ReviewExcerptsBlock from "@/components/ReviewExcerptsBlock";
+import WhatsAppButton from "@/components/WhatsAppButton";
+import { BUSINESS } from "@/lib/site-config";
 import { buildBreadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "About Faraz Ahmed | Toronto Web Developer",
+  title: "About Faraz Ahmed — Toronto Web & AI Developer",
   description:
-    "Meet Faraz Ahmed, Toronto web developer & AI specialist with 2+ years experience in Next.js, WordPress, AI chatbots and automation. Request a quote.",
+    "Meet Faraz Ahmed, founder of AI by Faraz in Toronto — 2+ years building business websites, AI agents, and short-form video edits directly for GTA and global clients.",
   path: "/about",
-  keywords: [
-    "About Faraz Ahmed",
-    "Faraz Ahmed Bio",
-    "Independent AI Engineer",
-    "Full-Stack Next.js WordPress Developer",
-  ],
 });
+
+const TOOLS = [
+  "Next.js",
+  "React",
+  "TypeScript",
+  "WordPress",
+  "WooCommerce",
+  "Shopify",
+  "n8n",
+  "Make",
+  "Zapier",
+  "OpenAI",
+  "Gemini",
+  "Supabase / PostgreSQL",
+];
 
 export default function AboutPage() {
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Home", path: "/" },
-    { name: "About Faraz Ahmed", path: "/about" },
+    { name: "About", path: "/about" },
   ]);
 
   const profilePageJsonLd = {
@@ -42,11 +45,7 @@ export default function AboutPage() {
   };
 
   return (
-    <div className="pt-28 sm:pt-36 pb-24 px-4 sm:px-6 lg:px-8 bg-transparent text-slate-900 dark:text-white relative overflow-hidden transition-colors duration-300">
-      {/* Ambient Lighting Orbs */}
-      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-gradient-to-b from-purple-600/15 via-sky-500/10 to-transparent dark:from-purple-600/30 dark:via-sky-500/18 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/3 -left-32 w-[550px] h-[550px] bg-indigo-500/10 dark:bg-indigo-600/18 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-10 -right-32 w-[600px] h-[600px] bg-purple-500/10 dark:bg-purple-600/18 rounded-full blur-[140px] pointer-events-none" />
+    <div className="bg-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -55,111 +54,187 @@ export default function AboutPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(profilePageJsonLd) }}
       />
-      <div className="max-w-6xl mx-auto">
-        {/* Breadcrumb / Top Tag */}
-        <div className="mb-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-          <Link href="/" className="hover:text-slate-900 dark:hover:text-white transition-colors">
-            Home
-          </Link>
-          <span>/</span>
-          <span className="text-slate-600 dark:text-gray-300">About Me</span>
-        </div>
 
-        {/* Hero Introduction */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center mb-20">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-100 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold uppercase tracking-wider mb-4">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Independent Developer & AI Specialist</span>
-            </div>
-            <h1 className="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-6 leading-tight">
-              Crafting High-Performance Websites & <span className="gradient-text-purple">Intelligent Automation</span>
+      {/* Intro with existing About standing photo */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-band border-b border-line">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <nav aria-label="Breadcrumb" className="text-xs font-medium text-muted flex items-center gap-2">
+              <Link href="/" className="hover:text-teal">Home</Link>
+              <span>/</span>
+              <span className="text-navy">About</span>
+            </nav>
+
+            <p className="eyebrow">Founder · Toronto, Ontario</p>
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-navy leading-tight max-w-[22ch]">
+              Hi, I&apos;m Faraz Ahmed — I build it and you talk directly to me
             </h1>
-            <p className="text-base sm:text-lg text-slate-700 dark:text-gray-300 leading-relaxed mb-6 font-normal">
-              I am <strong>Faraz Ahmed</strong>, an independent full-stack web developer and AI solutions specialist. I partner with forward-thinking businesses, founders, and organizations to design, build, and deploy digital platforms that solve real operational bottlenecks.
+            <p className="text-base sm:text-lg text-muted leading-relaxed max-w-[62ch]">
+              I run AI by Faraz out of Toronto, serving Mississauga, the Greater Toronto Area, and clients worldwide. Over the past 2+ years, I have built websites and practical AI systems for real service businesses — including Elite Class Limo, Royal Twelve Limo, STN Trucking Ltd., and Tabreed.
             </p>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-gray-400 leading-relaxed mb-8">
-              Whether you need an executive web platform that presents your services with authority, an automated lead pipeline that syncs instantly to your CRM, or an intelligent 24/7 AI chatbot trained on your company knowledge, I manage the entire engineering lifecycle with complete transparency and direct communication.
+            <p className="text-base text-muted leading-relaxed max-w-[62ch]">
+              When you hire an agency, you meet a salesperson and get handed off to someone else. With me, the person on your discovery call scopes your site, sets up your missed-call text-back and AI chat, tests everything on real phones, and supports you after launch.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href="/contact"
-                className="px-7 py-3.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] text-white font-semibold text-sm shadow-[0_0_25px_rgba(139,92,246,0.5)] hover:scale-105 transition-all"
-              >
-                Start A Conversation
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link href="/contact" className="btn-primary">
+                <span>Book a free call</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <a
-                href="https://wa.me/14374348789"
+                href={BUSINESS.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-6 py-3.5 rounded-full bg-white dark:bg-[#111530] border border-slate-200 dark:border-white/10 hover:border-purple-500/40 text-slate-800 dark:text-gray-200 hover:text-purple-600 dark:hover:text-white font-medium text-sm flex items-center gap-2 transition-all shadow-sm"
+                className="btn-secondary"
               >
-                <Phone className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-                <span>WhatsApp: +1 (437) 434-8789</span>
+                <span>LinkedIn</span>
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </a>
             </div>
           </div>
 
-          {/* Interactive Founder Showcase Bento Card */}
-          <div className="lg:col-span-5 relative flex justify-center">
-            <FounderShowcaseCard
-              subtitle="Owner & Lead Developer, AI by Faraz"
-              priority
-            />
+          <div className="lg:col-span-5">
+            <div
+              className="max-w-md mx-auto lg:ml-auto rounded-card overflow-hidden p-4 flex items-center justify-center"
+              style={{ backgroundColor: "var(--afb-panel)" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/faraz-hero-portrait.webp?v=2"
+                alt="Faraz Ahmed seated at his desk with laptop, founder of AI by Faraz in Toronto"
+                width={500}
+                height={393}
+                className="w-full h-auto object-contain block"
+              />
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Core Principles */}
-        <div className="mb-20">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="font-heading text-3xl font-bold text-slate-900 dark:text-white mb-3">
-              How I Approach <span className="gradient-text-purple">Every Project</span>
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-gray-400">
-              Clear commitments and engineering standards applied to every client engagement.
+      {/* How I work & Quiet Tools Row */}
+      <section className="py-16 px-4 sm:px-6 border-b border-line">
+        <div className="max-w-5xl mx-auto space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="editorial-card p-6 space-y-3">
+              <h2 className="font-heading text-xl font-bold text-navy">
+                What I focus on first
+              </h2>
+              <p className="text-sm sm:text-base text-muted leading-relaxed">
+                My main focus is helping GTA home-service contractors and limousine operators stop losing calls — combining missed-call text-back, honest 24/7 website chat, and automatic Google review requests in one managed{" "}
+                <Link href="/ai-front-desk" className="text-teal font-semibold underline underline-offset-2">
+                  AI Front Desk
+                </Link>
+                .
+              </p>
+            </div>
+
+            <div className="editorial-card p-6 space-y-3">
+              <h2 className="font-heading text-xl font-bold text-navy">
+                Websites and AI for every trade
+              </h2>
+              <p className="text-sm sm:text-base text-muted leading-relaxed">
+                Alongside the AI Front Desk, I build fast websites, WordPress and Shopify stores, custom quote tools, and workflow automations for businesses of every kind. Every project is quoted clearly in writing with no hidden fees.
+              </p>
+            </div>
+          </div>
+
+          {/* Quiet tools row */}
+          <div className="pt-4 border-t border-line">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted mb-2">
+              Tools I use behind the scenes
+            </p>
+            <p className="text-sm text-navy/85 leading-relaxed">
+              {TOOLS.join(" · ")}
             </p>
           </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-7 rounded-2xl glass-card border border-slate-200/90 dark:border-white/10 shadow-sm">
-              <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-600/20 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-300 mb-5">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <h3 className="font-heading text-lg font-bold text-slate-900 dark:text-white mb-2">Direct Collaboration</h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-400 leading-relaxed">
-                You work directly with Faraz Ahmed. You don&apos;t deal with junior subcontractors or account managers who relay second-hand messages. Every line of code and design choice is handled with personal accountability.
-              </p>
-            </div>
+      {/* Reviews */}
+      <section className="py-16 px-4 sm:px-6 bg-band border-b border-line">
+        <div className="max-w-5xl mx-auto">
+          <ReviewExcerptsBlock variant="on-light" heading="Reviews on Google" />
+        </div>
+      </section>
 
-            <div className="p-7 rounded-2xl glass-card border border-slate-200/90 dark:border-white/10 shadow-sm">
-              <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-600/20 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-300 mb-5">
-                <Award className="w-6 h-6" />
-              </div>
-              <h3 className="font-heading text-lg font-bold text-slate-900 dark:text-white mb-2">No Gimmicks, Real Results</h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-400 leading-relaxed">
-                I do not recommend technology just because it is trendy. If WordPress fits your marketing speed, we use WordPress. If a custom Next.js web application is needed for scale, we engineer with Next.js.
-              </p>
-            </div>
+      {/* Care Plan, Referral & White-Label Partner Sections */}
+      <section className="py-16 px-4 sm:px-6 border-b border-line">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Care Plan */}
+          <div className="editorial-card p-6 sm:p-8 space-y-3">
+            <p className="eyebrow">Care plan</p>
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-navy">
+              Ongoing website updates, backups, and monthly lead reporting
+            </h2>
+            <p className="text-sm sm:text-base text-muted max-w-[64ch] leading-relaxed">
+              Available on its own or bundled with the AI Front Desk: updates, backups, small page edits, a plain monthly report covering traffic and leads, and Google Business Profile post help. Quoted in writing, like everything else.
+            </p>
+            {/* [PLACEHOLDER: CARE PLAN SCOPE CONFIRMATION] Confirm exact monthly change allowance with Faraz */}
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-sm text-navy">
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-teal shrink-0 mt-0.5" aria-hidden="true" />
+                <span>Updates, backups, and small text/photo changes</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-teal shrink-0 mt-0.5" aria-hidden="true" />
+                <span>Monthly traffic &amp; leads report + Google profile posts</span>
+              </li>
+            </ul>
+          </div>
 
-            <div className="p-7 rounded-2xl glass-card border border-slate-200/90 dark:border-white/10 shadow-sm">
-              <div className="w-12 h-12 rounded-xl bg-violet-100 dark:bg-violet-600/20 border border-violet-200 dark:border-violet-500/30 flex items-center justify-center text-violet-600 dark:text-violet-300 mb-5">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <h3 className="font-heading text-lg font-bold text-slate-900 dark:text-white mb-2">Long-Term Reliability</h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-400 leading-relaxed">
-                Websites and AI automations shouldn&apos;t break after two weeks. I build with defensive error handling, documented handover steps, and offer ongoing support to keep your operations running smoothly.
-              </p>
+          {/* Referral Offer (Placeholder marked for confirmation — NEVER tied to reviews) */}
+          <div className="editorial-card p-6 sm:p-8 space-y-3">
+            <p className="eyebrow">Referrals</p>
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-navy">
+              Know a business owner losing calls?
+            </h2>
+            <p className="text-sm sm:text-base text-muted max-w-[64ch] leading-relaxed">
+              Send them my way — if they become a client, you both get a benefit. Exact referral benefit and conditions are confirmed directly in writing (and are never tied to leaving a Google review).
+            </p>
+            {/* [PLACEHOLDER: REFERRAL REWARD & CONDITIONS] Faraz to confirm exact referral benefit before launch */}
+            <div>
+              <Link href="/contact" className="text-sm font-semibold text-teal hover:underline">
+                Introduce a business owner →
+              </Link>
             </div>
           </div>
+
+          {/* Small White-Label Partner Section (About page only, does not dilute main offer) */}
+          <div className="bg-band border border-line rounded-card p-6 space-y-2">
+            <h2 className="font-heading text-lg font-bold text-navy">
+              For agencies and freelancers
+            </h2>
+            <p className="text-sm text-muted max-w-[64ch] leading-relaxed">
+              If you run a marketing agency or design studio and need reliable white-label help building AI chatbots, missed-call workflows, or automation for your clients, reach out to discuss scope. Terms are quoted in writing per engagement.
+            </p>
+            {/* [PLACEHOLDER: WHITE-LABEL PARTNER TERMS] Faraz to confirm standard agency partnership terms */}
+            <Link href="/contact?trade=other" className="inline-block text-sm font-semibold text-teal hover:underline pt-1">
+              Ask about white-label help →
+            </Link>
+          </div>
         </div>
+      </section>
 
-        {/* Interactive Technical Proficiency & Stack Showcase */}
-        <TechProficiencySection embedded />
-
-        {/* Personal Founder Journey & Signature Showcase Card */}
-        <FounderJourneyCard embedded />
-      </div>
+      {/* Bottom CTA */}
+      <section className="bg-navy text-white py-16 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white mb-2">
+              Let&apos;s talk through your business
+            </h2>
+            <p className="text-sm sm:text-base text-white/80">
+              Free discovery call. Clear written quote. No obligation.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link href="/contact" className="btn-primary">
+              <span>Book a free call</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <WhatsAppButton location="cta" variant="on-dark" />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

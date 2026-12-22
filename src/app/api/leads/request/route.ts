@@ -1,0 +1,308 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import {
+  ALLOWED_PURPOSES,
+  ALLOWED_SERVICES,
+  ALLOWED_TIMEFRAMES,
+  ALLOWED_TRADES,
+  CONSENT_VERSION,
+  createReferenceCode,
+  dispatchVerificationChallenge,
+  findLeadByIdempotencyKey,
+  generateOtpCode,
+  getRateLimitContext,
+  hashSecretToken,
+  normalizeContact,
+  OTP_TTL_MS,
+  QualifiedLeadRecord,
+  saveLeadRecord,
+  SERVER_MARKETING_CONSENT_WORDING,
+  verifyTurnstileStrict,
+} from "@/lib/lead-gate";
+import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
+import { IS_PREVIEW_ENV } from "@/lib/site-config";
+
+const MAX_BODY_BYTES = 16 * 1024;
+
+export async function POST(request: Request) {
+  try {
+    const rawBody = await request.text();
+    if (rawBody.length > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { success: false, error: "Request payload exceeds size limit." },
+        { status: 413, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const body = JSON.parse(rawBody) as Record<string, unknown>;
+
+    // 1. Honeypot check
+    if (typeof body.honeypot === "string" && body.honeypot.trim().length > 0) {
+      return NextResponse.json(
+        { success: false, error: "Submission rejected." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // 2. Strict Turnstile check (NO client turnstileFallback bypass)
+    const initialRate = getRateLimitContext(request);
+    if (!initialRate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many requests. Please wait ${initialRate.retryAfterSec} seconds before retrying.`,
+        },
+        {
+          status: 429,
+          headers: {
+            ...PRIVATE_NO_STORE_HEADERS,
+            "Retry-After": String(initialRate.retryAfterSec),
+          },
+        }
+      );
+    }
+
+    const turnstile = await verifyTurnstileStrict(
+      String(body.turnstileToken || ""),
+      initialRate.ip,
+      "lead_request"
+    );
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        { success: false, error: turnstile.error },
+        { status: turnstile.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // 3. Strict enum, type, and length validation
+    const rawServices = Array.isArray(body.services) ? body.services : [];
+    const services = rawServices
+      .map((s) => String(s || "").trim())
+      .filter((s): s is (typeof ALLOWED_SERVICES)[number] =>
+        (ALLOWED_SERVICES as readonly string[]).includes(s)
+      );
+    if (services.length === 0 || services.length > 7) {
+      return NextResponse.json(
+        { success: false, error: "Select at least one valid service." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const trade = String(body.trade || "").trim();
+    if (!(ALLOWED_TRADES as readonly string[]).includes(trade)) {
+      return NextResponse.json(
+        { success: false, error: "Select a valid business type." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const purpose = String(body.purpose || "").trim();
+    if (!(ALLOWED_PURPOSES as readonly string[]).includes(purpose)) {
+      return NextResponse.json(
+        { success: false, error: "Select a valid enquiry purpose." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    if (purpose === "explore" || purpose === "other") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Research and general info visitors do not need to submit contact details.",
+        },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const timeframe = String(body.timeframe || "").trim();
+    if (!(ALLOWED_TIMEFRAMES as readonly string[]).includes(timeframe)) {
+      return NextResponse.json(
+        { success: false, error: "Select a valid project timeframe." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const name = String(body.name || "").trim();
+    if (name.length < 2 || name.length > 100) {
+      return NextResponse.json(
+        { success: false, error: "Enter your name (2–100 characters)." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const contactType: "email" | "phone" = body.contactType === "phone" ? "phone" : "email";
+    const contactCheck = normalizeContact(contactType, String(body.contactValue || ""));
+    if (!contactCheck.ok) {
+      return NextResponse.json(
+        { success: false, error: contactCheck.error },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const contactHash = hashSecretToken(contactCheck.normalized);
+    const contactRate = getRateLimitContext(request, contactHash);
+    if (!contactRate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many requests for this contact. Please wait ${contactRate.retryAfterSec} seconds.`,
+        },
+        {
+          status: 429,
+          headers: {
+            ...PRIVATE_NO_STORE_HEADERS,
+            "Retry-After": String(contactRate.retryAfterSec),
+          },
+        }
+      );
+    }
+
+    // 4. Idempotency check (only against durably persisted records)
+    const rawIdemKey = String(body.idempotencyKey || "").trim().slice(0, 80);
+    const idempotencyKey =
+      rawIdemKey ||
+      hashSecretToken(
+        `${contactHash}:${trade}:${services.slice().sort().join(",")}:${timeframe}:${Math.floor(Date.now() / 60000)}`
+      ).slice(0, 32);
+
+    const existing = await findLeadByIdempotencyKey(idempotencyKey);
+    if (existing) {
+      return NextResponse.json(
+        {
+          success: true,
+          deduplicated: true,
+          referenceCode: existing.referenceCode,
+          state: existing.state,
+          storageMode: existing.storageMode,
+          message:
+            existing.state === "verified_pending_review"
+              ? "We already have your verified request queued for review."
+              : "A verification code was already sent for this request.",
+        },
+        { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // 5. Generate single-use hashed OTP (never logged raw)
+    const rawOtp = generateOtpCode();
+    const nowIso = new Date().toISOString();
+    const simulateExpired =
+      IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-expired-otp") === "true";
+    const otpExpiresAt = new Date(
+      simulateExpired ? Date.now() - 1000 : Date.now() + OTP_TTL_MS
+    ).toISOString();
+
+    const mode = body.whatsappMode === true ? "whatsapp_request" : "booking_request";
+    const sourcePage = String(body.sourcePage || "/").trim().slice(0, 140);
+    const sampleRef = String(body.sampleRef || "").trim().slice(0, 100);
+    const marketingConsent = body.marketingConsent === true;
+    const referenceCode = createReferenceCode();
+
+    const record: QualifiedLeadRecord = {
+      id: crypto.randomUUID(),
+      referenceCode,
+      idempotencyKey,
+      state: "pending_verification",
+      mode,
+      services,
+      trade,
+      purpose,
+      timeframe,
+      sampleRef,
+      name,
+      contactType,
+      normalizedContact: contactCheck.normalized,
+      contactHash,
+      sourcePage,
+      marketingConsent,
+      consentVersion: marketingConsent ? CONSENT_VERSION : null,
+      consentWording: marketingConsent ? SERVER_MARKETING_CONSENT_WORDING : null,
+      consentTimestamp: marketingConsent ? nowIso : null,
+      otpHash: hashSecretToken(rawOtp),
+      otpExpiresAt,
+      otpAttempts: 0,
+      otpUsedAt: null,
+      approvalTokenHash: null,
+      approvalTokenExpiresAt: null,
+      approvalTokenUsedAt: null,
+      notificationStatus: "pending",
+      storageMode: IS_PREVIEW_ENV ? "sandbox" : "supabase",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      auditLog: [
+        {
+          at: nowIso,
+          event: "request_created",
+          actor: "visitor",
+          detail: `mode=${mode} contactType=${contactType}`,
+        },
+      ],
+    };
+
+    // 6. Durable storage FIRST before sending OTP
+    const simulateStorageFail =
+      IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-storage-fail") === "true";
+    const persisted = await saveLeadRecord(record, {
+      simulateStorageFailure: simulateStorageFail,
+    });
+    if (!persisted.saved) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            persisted.error ||
+            "We could not safely record your request right now. Please try again shortly.",
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // 7. Dispatch verification OTP via approved vendor (or explicit sandbox adapter)
+    const simulateVendorFail =
+      IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-otp-provider-fail") === "true";
+    const dispatch = await dispatchVerificationChallenge({
+      contactType,
+      normalizedContact: contactCheck.normalized,
+      name,
+      rawCode: rawOtp,
+      referenceCode,
+      simulateVendorFailure: simulateVendorFail,
+    });
+
+    if (!dispatch.delivered) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            dispatch.error ||
+            "Could not send your verification code right now. Please try again or use email.",
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        referenceCode,
+        state: "pending_verification",
+        contactType,
+        expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+        storageMode: persisted.storageMode,
+        verificationMode: dispatch.mode,
+        // Returned ONLY in explicit isolated local sandbox preview so testers can verify E2E without live SMTP/SMS
+        ...(IS_PREVIEW_ENV && dispatch.mode === "sandbox" ? { sandboxOtpPreview: rawOtp } : {}),
+        message:
+          contactType === "email"
+            ? "Verification code sent to your email. Enter the 6-digit code to submit your request for Faraz's review."
+            : "Verification code sent by SMS. Enter the 6-digit code to submit your request for Faraz's review.",
+      },
+      { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Invalid request payload." },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+}

@@ -1,42 +1,38 @@
 import { ChatAction } from "./types";
+import { BUSINESS } from "@/lib/site-config";
 
 /**
- * Chatbot UI & Business Brand Configuration
+ * AI by Faraz Assistant configuration — strictly NO visible phone numbers or pre-approval wa.me links.
  */
 export const BOT_CONFIG = {
-  name: "Faraz Ahmed AI",
-  tagline: "Online • AI Solutions Specialist & Full-Stack Engineer",
-  avatarUrl: "/images/logo.jpg",
-  founderName: "Faraz Ahmed",
-  agencyName: "AI by Faraz",
+  name: "AI by Faraz Assistant",
+  tagline: "AI assistant · Not Faraz personally · EN / اردو / Roman Urdu",
+  avatarUrl: "/images/ai-by-faraz-logo.webp",
+  founderName: BUSINESS.founder,
+  agencyName: BUSINESS.brand,
   location: "Toronto, Ontario, Canada",
-  whatsappNumber: "+1 (437) 434-8789",
-  whatsappUrl: "https://wa.me/14374348789",
-  email: "aiguidebyfaraz@gmail.com",
-  phone: "+14374348789",
+  email: BUSINESS.email,
   contactUrl: "/contact",
+  aiFrontDeskUrl: "/ai-front-desk",
   servicesUrl: "/services",
   portfolioUrl: "/portfolio",
   videoEditingUrl: "/video-editing",
-  maxInputLength: 1200,
+  guidesUrl: "/guides",
+  maxInputLength: 600,
   rateLimit: {
     maxRequests: 30,
-    windowMs: 5 * 60 * 1000, // 5 minutes
+    windowMs: 5 * 60 * 1000,
   },
 };
 
 export const INITIAL_SUGGESTIONS: ChatAction[] = [
-  { label: "👤 Who is Faraz Ahmed?", preset: "Who is Faraz Ahmed and what is your experience?" },
-  { label: "🚀 What services do you offer?", preset: "What services do you offer?" },
-  { label: "💼 Request a Custom Quote", preset: "How do I get a custom project quote?" },
-  { label: "🎬 Viral Video Editing", preset: "Tell me about your video editing and motion graphics packages." },
-  { label: "💼 View Portfolio & Case Studies", preset: "What projects have you completed? Show me case studies." },
-  { label: "💬 Chat on WhatsApp", url: BOT_CONFIG.whatsappUrl, isExternal: true },
+  { label: "What services do you offer?", preset: "What services does AI by Faraz offer?" },
+  { label: "See real client work", preset: "Can you show me real client portfolio projects?" },
+  { label: "Video editing & captions", preset: "Tell me about your short-form video editing and Roman Urdu captions." },
+  { label: "How much does it cost?", preset: "How much does a website or AI agent cost?" },
 ];
 
 export const DIRECT_HANDOVER_ACTIONS: ChatAction[] = [
-  { label: "💬 1-Click WhatsApp", url: BOT_CONFIG.whatsappUrl, isExternal: true },
-  { label: "📋 Request a Project Quote", url: BOT_CONFIG.contactUrl },
-  { label: "✉️ Email Faraz Directly", url: `mailto:${BOT_CONFIG.email}`, isExternal: true },
-  { label: "📞 Call (+1 437-434-8789)", url: `tel:${BOT_CONFIG.phone}`, isExternal: true },
+  { label: "Book a free discovery call", url: BOT_CONFIG.contactUrl, type: "contact" },
+  { label: "See client work", url: BOT_CONFIG.portfolioUrl, type: "portfolio" },
 ];

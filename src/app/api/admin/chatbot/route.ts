@@ -1,50 +1,56 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { getProviderHealth, KNOWLEDGE_BASE } from "@/lib/ai";
+import { getProviderHealth, getMergedKnowledgeBase } from "@/lib/ai";
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  verifyAdminCsrf,
+  verifyAdminRequest,
+} from "@/lib/admin-auth";
 
-function isAuthorized(request: Request): boolean {
-  const validSecrets = [
-    process.env.ADMIN_SECRET_KEY,
-    process.env.CHATBOT_ADMIN_KEY,
-    "faraz-ai-admin-2026",
-    process.env.SUPABASE_SECRET_KEY,
-  ].filter(Boolean) as string[];
+export const dynamic = "force-dynamic";
 
-  const authHeader = request.headers.get("authorization");
-  if (authHeader) {
-    const token = authHeader.replace(/^Bearer\s+/i, "");
-    if (validSecrets.includes(token)) return true;
-  }
-
-  const customKey = request.headers.get("x-admin-key");
-  if (customKey && validSecrets.includes(customKey)) {
-    return true;
-  }
-
-  const url = new URL(request.url);
-  const queryKey = url.searchParams.get("key");
-  if (queryKey && validSecrets.includes(queryKey)) {
-    return true;
-  }
-
-  return false;
-}
-
+/**
+ * Owner-only Chatbot Admin API.
+ * - Requires verified HttpOnly owner session cookie (NO ?key= query string, NO localStorage secret, NO DB secret).
+ * - Destructive DELETE requires CSRF validation, explicit confirm=true, and safe days threshold (7..3650).
+ * - Always returns Cache-Control: private, no-store and X-Robots-Tag: noindex, nofollow.
+ */
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) {
+  const url = new URL(request.url);
+  if (url.searchParams.has("key")) {
     return NextResponse.json(
-      { success: false, error: "Unauthorized access to Chatbot Admin." },
-      { status: 401 }
+      { success: false, error: "Credentials in URL query parameters are rejected." },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  const auth = verifyAdminRequest(request);
+  if (!auth.authenticated) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized." },
+      { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 
   try {
     const supabase = getSupabaseAdmin();
     const providerHealth = getProviderHealth();
+    const mergedKb = await getMergedKnowledgeBase();
 
     let totalInteractions = 0;
     let totalHotLeads = 0;
-    let recentLeads: any[] = [];
+    let recentLeads: Array<{
+      id: string;
+      created_at: string;
+      session_id: string;
+      user_message: string;
+      bot_response: string;
+      intent: string;
+      captured_email: string | null;
+      captured_phone: string | null;
+      is_hot_lead: boolean;
+    }> = [];
+
     const intentCounts: Record<string, number> = {
       general: 0,
       pricing: 0,
@@ -54,83 +60,123 @@ export async function GET(request: Request) {
     };
 
     if (supabase) {
-      // 1. Fetch total count
       const { count } = await supabase
         .from("chat_leads")
         .select("*", { count: "exact", head: true });
       totalInteractions = count || 0;
 
-      // 2. Fetch hot leads count
       const { count: hotCount } = await supabase
         .from("chat_leads")
         .select("*", { count: "exact", head: true })
         .eq("is_hot_lead", true);
       totalHotLeads = hotCount || 0;
 
-      // 3. Fetch recent 50 interactions
       const { data: rows } = await supabase
         .from("chat_leads")
-        .select("id, created_at, session_id, user_message, bot_response, intent, captured_email, captured_phone, is_hot_lead, metadata")
+        .select(
+          "id, created_at, session_id, user_message, bot_response, intent, captured_email, captured_phone, is_hot_lead"
+        )
         .order("created_at", { ascending: false })
         .limit(50);
 
-      recentLeads = rows || [];
-
-      // Compute intent distribution
+      recentLeads = (rows || []) as typeof recentLeads;
       recentLeads.forEach((row) => {
         const it = row.intent || "general";
         intentCounts[it] = (intentCounts[it] || 0) + 1;
       });
     }
 
-    return NextResponse.json({
-      success: true,
-      stats: {
-        totalInteractions,
-        totalHotLeads,
-        intentBreakdown: intentCounts,
-        knowledgeChunksCount: KNOWLEDGE_BASE.length,
+    return NextResponse.json(
+      {
+        success: true,
+        stats: {
+          totalInteractions,
+          totalHotLeads,
+          intentBreakdown: intentCounts,
+          knowledgeChunksCount: mergedKb.chunks.length,
+          syncedKnowledgeCount: mergedKb.syncedCount,
+          customKnowledgeCount: mergedKb.customCount,
+        },
+        providerHealth,
+        recentLeads,
       },
-      providerHealth,
-      recentLeads,
-    });
+      { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("Chatbot Admin API Error:", error);
     return NextResponse.json(
       { success: false, error: "Failed to load admin stats." },
-      { status: 500 }
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
 
 export async function DELETE(request: Request) {
-  if (!isAuthorized(request)) {
-    return NextResponse.json({ success: false, error: "Unauthorized." }, { status: 401 });
+  const auth = verifyAdminRequest(request);
+  if (!auth.authenticated) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized." },
+      { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  if (!verifyAdminCsrf(request)) {
+    return NextResponse.json(
+      { success: false, error: "Invalid request origin." },
+      { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+    );
   }
 
   try {
-    const supabase = getSupabaseAdmin();
-    if (!supabase) {
-      return NextResponse.json({ success: false, error: "Database not connected." }, { status: 500 });
+    const body = (await request.json()) as { days?: number; confirm?: boolean };
+    if (body.confirm !== true) {
+      return NextResponse.json(
+        { success: false, error: "Explicit confirmation (confirm: true) is required." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
     }
 
-    const { searchParams } = new URL(request.url);
-    const olderThanDays = parseInt(searchParams.get("days") || "30", 10);
-    const cutoffDate = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000).toISOString();
+    const days = Number(body.days);
+    if (!Number.isInteger(days) || days < 7 || days > 3650) {
+      return NextResponse.json(
+        { success: false, error: "Deletion threshold must be an integer between 7 and 3650 days." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
+    const supabase = getSupabaseAdmin();
+    if (!supabase) {
+      return NextResponse.json(
+        { success: false, error: "Database not connected." },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
     const { error } = await supabase
       .from("chat_leads")
       .delete()
       .lt("created_at", cutoffDate);
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json(
+        { success: false, error: "Database purge failed." },
+        { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
-    return NextResponse.json({
-      success: true,
-      message: `Deleted chat records older than ${olderThanDays} days.`,
-      cutoffDate,
-    });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Deleted chat records older than ${days} days.`,
+        cutoffDate,
+      },
+      { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Invalid deletion request." },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
   }
 }

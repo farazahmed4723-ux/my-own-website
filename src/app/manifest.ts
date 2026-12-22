@@ -2,26 +2,25 @@ import { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AI by Faraz | Web Developer & AI Solutions Specialist",
+    name: "AI by Faraz — Websites, AI Agents & Video Editing Toronto",
     short_name: "AI by Faraz",
     description:
-      "Modern Next.js & WordPress websites, Shopify stores, custom 24/7 AI chatbots, autonomous AI agents, and business workflow automations by Faraz Ahmed.",
+      "Business websites, AI agents, AI Front Desk, and short-form video editing built in Toronto by Faraz Ahmed for GTA businesses.",
     start_url: "/",
     display: "standalone",
-    background_color: "#060813",
-    theme_color: "#7C3AED",
+    background_color: "#FFFFFF",
+    theme_color: "#1D50D2",
     icons: [
       {
-        src: "/images/logo.jpg",
+        src: "/images/icon-192.png",
         sizes: "192x192",
-        type: "image/jpeg",
+        type: "image/png",
       },
       {
-        src: "/images/logo.jpg",
+        src: "/images/icon-512.png",
         sizes: "512x512",
-        type: "image/jpeg",
+        type: "image/png",
       },
     ],
   };
 }
-

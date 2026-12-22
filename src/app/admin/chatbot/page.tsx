@@ -1,635 +1,924 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
-  Sparkles,
-  ShieldCheck,
-  Users,
-  MessageSquare,
-  Bot,
-  Database,
-  Download,
-  Trash2,
+  Bell,
+  BookOpen,
+  Check,
+  Edit3,
+  Lock,
+  LogOut,
+  Plus,
   RefreshCw,
-  Search,
-  CheckCircle2,
-  ExternalLink,
-  ChevronRight,
-  Sliders,
-  Cpu,
-  KeyRound,
-  ArrowLeft,
-  Mail,
-  Phone,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X,
 } from "lucide-react";
-import { KNOWLEDGE_BASE, retrieveKnowledgeContext } from "@/lib/ai";
 
-export default function ChatbotAdminPage() {
-  const [adminKey, setAdminKey] = useState("");
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+interface SalesLeadProfile {
+  businessName?: string;
+  location?: string;
+  projectRequirements?: string;
+  budget?: string;
+  intentTier?: string;
+  leadPriority?: string;
+  conversationSummary?: string;
+  recommendedNextAction?: string;
+  sessionId?: string;
+}
 
-  // Dashboard Data
-  const [stats, setStats] = useState<any>(null);
-  const [providerHealth, setProviderHealth] = useState<any>(null);
-  const [recentLeads, setRecentLeads] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<"leads" | "analytics" | "kb" | "settings">("leads");
+interface QueueLead {
+  referenceCode: string;
+  state: string;
+  mode: string;
+  services: string[];
+  trade: string;
+  purpose: string;
+  timeframe: string;
+  name: string;
+  contactType: string;
+  normalizedContact: string;
+  sourcePage: string;
+  marketingConsent: boolean;
+  notificationStatus: string;
+  notificationSentAt?: string | null;
+  notificationChannels?: string[];
+  salesProfile?: SalesLeadProfile | null;
+  storageMode: string;
+  createdAt: string;
+}
 
-  // Leads Filter
-  const [filterHotOnly, setFilterHotOnly] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+interface OwnerNotificationLogEntry {
+  id: string;
+  referenceCode: string;
+  idempotencyKey: string;
+  leadPriority: string;
+  channelsDispatched: string[];
+  status: string;
+  subject: string;
+  summaryText: string;
+  createdAt: string;
+}
 
-  // KB Tester State
-  const [testQuery, setTestQuery] = useState("");
-  const [testResults, setTestResults] = useState<any>(null);
+interface CustomKnowledgeEntry {
+  id: string;
+  title: string;
+  category: string;
+  content: string;
+  keywords: string[];
+  priority: number;
+  enabled: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
 
-  useEffect(() => {
-    const saved = localStorage.getItem("faraz-chatbot-admin-key");
-    if (saved) {
-      setAdminKey(saved);
-      loadDashboardData(saved);
+interface SyncedKnowledgeSummary {
+  id: string;
+  title: string;
+  category: string;
+  keywordsCount: number;
+  preview: string;
+}
+
+interface ChatbotStats {
+  totalInteractions: number;
+  totalHotLeads: number;
+  knowledgeChunksCount: number;
+  syncedKnowledgeCount?: number;
+  customKnowledgeCount?: number;
+}
+
+const KNOWLEDGE_CATEGORIES = [
+  { value: "service", label: "Services & Solutions" },
+  { value: "pricing", label: "Pricing Policies" },
+  { value: "bio", label: "Founder & Business Profile" },
+  { value: "portfolio", label: "Portfolio & Case Studies" },
+  { value: "video_editing", label: "Video Editing" },
+  { value: "faq", label: "FAQs & Process" },
+  { value: "policy", label: "Approved Terms & Guardrails" },
+  { value: "contact", label: "Contact & Availability" },
+];
+
+type AdminTab = "leads" | "knowledge" | "notifications";
+
+/**
+ * Owner-only AI Sales Assistant Administration, Editable Knowledge Base & Lead Approval Queue.
+ * - Authenticated strictly via HttpOnly SameSite=Strict session cookie (/api/admin/session).
+ * - Zero credentials stored in localStorage, sessionStorage, or URL query parameters.
+ */
+export default function AdminChatbotPage() {
+  const [authenticated, setAuthenticated] = useState<boolean>(false);
+  const [checking, setChecking] = useState<boolean>(true);
+  const [passcode, setPasscode] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState<string>("");
+  const [statusMsg, setStatusMsg] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<AdminTab>("leads");
+
+  const [leads, setLeads] = useState<QueueLead[]>([]);
+  const [notifications, setNotifications] = useState<OwnerNotificationLogEntry[]>([]);
+  const [stats, setStats] = useState<ChatbotStats | null>(null);
+  const [approvalLinkMap, setApprovalLinkMap] = useState<Record<string, string>>({});
+
+  // Editable Knowledge Base state
+  const [customEntries, setCustomEntries] = useState<CustomKnowledgeEntry[]>([]);
+  const [syncedSummary, setSyncedSummary] = useState<SyncedKnowledgeSummary[]>([]);
+  const [kbStorageMode, setKbStorageMode] = useState<string>("sandbox");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [kbTitle, setKbTitle] = useState<string>("");
+  const [kbCategory, setKbCategory] = useState<string>("service");
+  const [kbKeywords, setKbKeywords] = useState<string>("");
+  const [kbContent, setKbContent] = useState<string>("");
+  const [kbPriority, setKbPriority] = useState<number>(9);
+  const [kbEnabled, setKbEnabled] = useState<boolean>(true);
+  const [kbSaving, setKbSaving] = useState<boolean>(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      const [leadsRes, chatRes, kbRes] = await Promise.all([
+        fetch("/api/admin/leads", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/admin/chatbot", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/admin/knowledge", { cache: "no-store", credentials: "same-origin" }),
+      ]);
+      if (leadsRes.status === 401 || chatRes.status === 401 || kbRes.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+      if (leadsRes.ok) {
+        const lj = (await leadsRes.json()) as {
+          leads?: QueueLead[];
+          notifications?: OwnerNotificationLogEntry[];
+        };
+        setLeads(lj.leads || []);
+        setNotifications(lj.notifications || []);
+      }
+      if (chatRes.ok) {
+        const cj = (await chatRes.json()) as { stats?: ChatbotStats };
+        setStats(cj.stats || null);
+      }
+      if (kbRes.ok) {
+        const kj = (await kbRes.json()) as {
+          storageMode?: string;
+          customEntries?: CustomKnowledgeEntry[];
+          syncedSummary?: SyncedKnowledgeSummary[];
+        };
+        setKbStorageMode(kj.storageMode || "sandbox");
+        setCustomEntries(kj.customEntries || []);
+        setSyncedSummary(kj.syncedSummary || []);
+      }
+    } catch {
+      setErrorMsg("Could not load owner console data.");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  const loadDashboardData = async (keyToUse: string) => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch(`/api/admin/chatbot?key=${encodeURIComponent(keyToUse)}`);
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setIsAuthenticated(true);
-        localStorage.setItem("faraz-chatbot-admin-key", keyToUse);
-        setStats(data.stats);
-        setProviderHealth(data.providerHealth);
-        setRecentLeads(data.recentLeads || []);
-      } else {
-        setIsAuthenticated(false);
-        setErrorMsg(data.error || "Authentication failed. Check your admin secret key.");
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/session", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (res.ok) {
+          setAuthenticated(true);
+          await loadData();
+        }
+      } finally {
+        setChecking(false);
       }
-    } catch (err: any) {
-      setErrorMsg("Network error connecting to Admin API.");
+    })();
+  }, [loadData]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        body: JSON.stringify({ passcode }),
+      });
+      const data = (await res.json()) as { success?: boolean; error?: string };
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || "Sign-in failed.");
+        return;
+      }
+      setPasscode("");
+      setAuthenticated(true);
+      await loadData();
+    } catch {
+      setErrorMsg("Network error signing in.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLogout = async () => {
+    await fetch("/api/admin/session", {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    setAuthenticated(false);
+    setLeads([]);
+    setNotifications([]);
+    setCustomEntries([]);
+    setStats(null);
+    setApprovalLinkMap({});
+  };
+
+  const handleLeadDecision = async (
+    referenceCode: string,
+    action: "approve" | "reject" | "cancel"
+  ) => {
+    setErrorMsg("");
+    setStatusMsg("");
+    const res = await fetch("/api/admin/leads", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: JSON.stringify({ referenceCode, action }),
+    });
+    const data = (await res.json()) as {
+      success?: boolean;
+      error?: string;
+      approvalPath?: string;
+    };
+    if (!res.ok || !data.success) {
+      setErrorMsg(data.error || "Action failed.");
+      return;
+    }
+    if (data.approvalPath) {
+      setApprovalLinkMap((prev) => ({ ...prev, [referenceCode]: data.approvalPath! }));
+    }
+    setStatusMsg(`Updated ${referenceCode} (${action}).`);
+    await loadData();
+  };
+
+  const resetKbForm = () => {
+    setEditingId(null);
+    setKbTitle("");
+    setKbCategory("service");
+    setKbKeywords("");
+    setKbContent("");
+    setKbPriority(9);
+    setKbEnabled(true);
+  };
+
+  const startEditEntry = (entry: CustomKnowledgeEntry) => {
+    setEditingId(entry.id);
+    setKbTitle(entry.title);
+    setKbCategory(entry.category);
+    setKbKeywords(entry.keywords.join(", "));
+    setKbContent(entry.content);
+    setKbPriority(entry.priority);
+    setKbEnabled(entry.enabled);
+    setActiveTab("knowledge");
+  };
+
+  const handleSaveKnowledge = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!adminKey.trim()) return;
-    loadDashboardData(adminKey.trim());
+    setErrorMsg("");
+    setStatusMsg("");
+    setKbSaving(true);
+    try {
+      const res = await fetch("/api/admin/knowledge", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        body: JSON.stringify({
+          ...(editingId ? { id: editingId } : {}),
+          title: kbTitle,
+          category: kbCategory,
+          keywords: kbKeywords,
+          content: kbContent,
+          priority: kbPriority,
+          enabled: kbEnabled,
+        }),
+      });
+      const data = (await res.json()) as { success?: boolean; error?: string };
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || "Failed to save knowledge entry.");
+        return;
+      }
+      setStatusMsg(editingId ? "Knowledge entry updated live." : "Knowledge entry added live.");
+      resetKbForm();
+      await loadData();
+    } catch {
+      setErrorMsg("Network error saving knowledge entry.");
+    } finally {
+      setKbSaving(false);
+    }
   };
 
-  const handleExportCSV = () => {
-    if (recentLeads.length === 0) return;
-    const headers = ["Date", "Session ID", "Email", "Phone", "Intent", "Hot Lead", "User Message", "Bot Reply"];
-    const rows = recentLeads.map((l) => [
-      l.created_at || "",
-      l.session_id || "",
-      l.captured_email || "",
-      l.captured_phone || "",
-      l.intent || "",
-      l.is_hot_lead ? "YES" : "NO",
-      `"${(l.user_message || "").replace(/"/g, '""')}"`,
-      `"${(l.bot_response || "").replace(/"/g, '""')}"`,
-    ]);
-
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `faraz-chat-leads-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDeleteKnowledge = async (id: string) => {
+    setErrorMsg("");
+    setStatusMsg("");
+    const res = await fetch("/api/admin/knowledge", {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: JSON.stringify({ id, confirm: true }),
+    });
+    const data = (await res.json()) as { success?: boolean; error?: string };
+    if (!res.ok || !data.success) {
+      setErrorMsg(data.error || "Failed to delete entry.");
+      return;
+    }
+    if (editingId === id) resetKbForm();
+    setStatusMsg("Knowledge entry removed.");
+    await loadData();
   };
 
-  const handleTestKnowledge = () => {
-    if (!testQuery.trim()) return;
-    const res = retrieveKnowledgeContext(testQuery.trim(), 3);
-    setTestResults(res);
-  };
-
-  const filteredLeads = recentLeads.filter((lead) => {
-    if (filterHotOnly && !lead.is_hot_lead) return false;
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+  if (checking) {
     return (
-      (lead.captured_email && lead.captured_email.toLowerCase().includes(q)) ||
-      (lead.captured_phone && lead.captured_phone.toLowerCase().includes(q)) ||
-      (lead.user_message && lead.user_message.toLowerCase().includes(q)) ||
-      (lead.intent && lead.intent.toLowerCase().includes(q))
+      <div className="surface-paper py-16 px-4 text-center text-sm text-muted">
+        Checking owner session...
+      </div>
     );
-  });
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070A1E] text-slate-900 dark:text-gray-100 transition-colors">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-[#0A0E2A]/80 backdrop-blur-md border-b border-slate-200 dark:border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 transition-colors"
-            title="Back to Website"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-md">
-              <Bot className="w-4 h-4" />
-            </div>
+    <div className="surface-paper py-12 px-4 sm:px-6" data-clarity-mask="true">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="w-6 h-6 text-cobalt" aria-hidden="true" />
             <div>
-              <h1 className="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-tight">
-                AI Assistant Management Console
+              <h1 className="font-heading text-2xl font-bold text-ink">
+                AI by Faraz — Owner Sales Console
               </h1>
-              <p className="text-[11px] text-slate-600 dark:text-gray-400">
-                AI by Faraz • Conversational Sales & Lead System
+              <p className="text-xs text-muted">
+                Private no-store admin view · Lead approval queue, editable knowledge base &amp; alerts
               </p>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {authenticated && (
+              <>
+                <button
+                  type="button"
+                  onClick={loadData}
+                  disabled={loading}
+                  className="btn-secondary !min-h-[40px] !px-3 !text-xs"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="btn-secondary !min-h-[40px] !px-3 !text-xs"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </>
+            )}
+            <Link href="/" className="text-xs font-semibold text-cobalt underline underline-offset-4">
+              Return to site
+            </Link>
           </div>
         </div>
 
-        {isAuthenticated && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => loadDashboardData(adminKey)}
-              disabled={loading}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center gap-1.5 transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-purple-500" : ""}`} />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-            <button
-              onClick={() => {
-                localStorage.removeItem("faraz-chatbot-admin-key");
-                setIsAuthenticated(false);
-              }}
-              className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium transition-colors"
-            >
-              Sign Out
-            </button>
-          </div>
-        )}
-      </header>
-
-      <main className="max-w-7xl mx-auto p-4 sm:p-8 space-y-6">
-        {/* Auth Gate Modal if not authenticated */}
-        {!isAuthenticated ? (
-          <div className="max-w-md mx-auto my-16 p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0C102C] border border-slate-200 dark:border-white/10 shadow-2xl space-y-5">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-400 mx-auto">
-              <KeyRound className="w-6 h-6" />
-            </div>
-            <div className="text-center">
-              <h2 className="font-heading font-extrabold text-xl text-slate-900 dark:text-white">
-                Admin Authentication
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-gray-400 mt-1">
-                Enter your Admin Secret Key to access captured leads and AI configuration.
-              </p>
+        {!authenticated ? (
+          <div className="max-w-md mx-auto surface-card p-6 sm:p-8 space-y-5">
+            <div className="flex items-center gap-2 text-ink">
+              <Lock className="w-5 h-5 text-cobalt" aria-hidden="true" />
+              <h2 className="font-heading text-lg font-bold">Owner sign-in required</h2>
             </div>
 
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5">
-                  Admin Passcode / Secret Key
+                <label htmlFor="owner-passcode" className="block text-sm font-bold text-ink mb-1">
+                  Owner admin passcode
                 </label>
                 <input
+                  id="owner-passcode"
                   type="password"
-                  value={adminKey}
-                  onChange={(e) => setAdminKey(e.target.value)}
-                  placeholder="Enter secret key (e.g. faraz-ai-admin-2026)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#14183E] border border-slate-200 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
+                  autoComplete="current-password"
+                  required
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  placeholder="Enter owner passcode"
+                  className="w-full min-h-[46px] px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
                 />
               </div>
 
               {errorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-600 dark:text-rose-300">
+                <p role="alert" className="text-xs font-semibold text-[var(--afb-error)]">
                   {errorMsg}
-                </div>
+                </p>
               )}
 
-              <button
-                type="submit"
-                disabled={loading || !adminKey.trim()}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-purple-600/30 disabled:opacity-50 transition-all cursor-pointer"
-              >
-                {loading ? "Authenticating..." : "Unlock Management Console"}
+              <button type="submit" disabled={loading} className="btn-primary w-full !text-sm">
+                {loading ? "Signing in..." : "Unlock owner console"}
               </button>
             </form>
 
-            <p className="text-[11px] text-center text-slate-600 dark:text-gray-400">
-              Default development key: <code className="font-mono text-purple-600 dark:text-purple-400">faraz-ai-admin-2026</code>
+            <p className="text-xs text-muted">
+              Configured server-side via <code>ADMIN_OWNER_PASSWORD_SHA256</code> or{" "}
+              <code>ADMIN_SECRET_KEY</code> + <code>ADMIN_SESSION_SECRET</code>.
             </p>
           </div>
         ) : (
-          <>
-            {/* KPI Cards Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Total Conversations */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0B0F2E] border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-slate-600 dark:text-gray-400">Total Interactions</p>
-                  <h3 className="font-heading font-extrabold text-2xl text-slate-900 dark:text-white mt-1">
-                    {stats?.totalInteractions || 0}
-                  </h3>
-                  <span className="text-[10px] text-emerald-500 font-semibold flex items-center gap-1 mt-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Supabase PostgreSQL Synced
-                  </span>
-                </div>
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-                  <MessageSquare className="w-6 h-6" />
-                </div>
+          <div className="space-y-6">
+            {errorMsg && (
+              <div
+                role="alert"
+                className="p-3 rounded-[10px] border border-[var(--afb-error)] text-sm text-[var(--afb-error)]"
+              >
+                {errorMsg}
               </div>
-
-              {/* Hot Leads Captured */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0B0F2E] border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-slate-600 dark:text-gray-400">Captured Hot Leads</p>
-                  <h3 className="font-heading font-extrabold text-2xl text-emerald-600 dark:text-emerald-400 mt-1">
-                    {stats?.totalHotLeads || 0}
-                  </h3>
-                  <span className="text-[10px] text-slate-600 dark:text-gray-400 mt-1 block">
-                    Email / WhatsApp Verified
-                  </span>
-                </div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <Users className="w-6 h-6" />
-                </div>
+            )}
+            {statusMsg && (
+              <div
+                role="status"
+                className="p-3 rounded-[10px] border border-cobalt/40 bg-band text-sm font-semibold text-ink"
+              >
+                {statusMsg}
               </div>
+            )}
 
-              {/* Active AI Provider */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0B0F2E] border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-slate-600 dark:text-gray-400">Active AI Model</p>
-                  <h3 className="font-heading font-extrabold text-lg text-slate-900 dark:text-white mt-1 capitalize">
-                    {providerHealth?.provider === "fallback" ? "RAG Knowledge Engine" : providerHealth?.provider}
-                  </h3>
-                  <span className="text-[10px] text-purple-600 dark:text-purple-400 font-mono mt-1 block truncate max-w-[160px]">
-                    {providerHealth?.model}
-                  </span>
-                </div>
-                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <Cpu className="w-6 h-6" />
-                </div>
+            {/* KPI Summary */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="surface-card p-4">
+                <p className="text-xs text-muted font-semibold">Qualified Leads</p>
+                <p className="font-heading text-2xl font-bold text-ink mt-1">{leads.length}</p>
               </div>
-
-              {/* Knowledge Base */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0B0F2E] border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-slate-600 dark:text-gray-400">Knowledge Chunks</p>
-                  <h3 className="font-heading font-extrabold text-2xl text-slate-900 dark:text-white mt-1">
-                    {stats?.knowledgeChunksCount || KNOWLEDGE_BASE.length}
-                  </h3>
-                  <span className="text-[10px] text-slate-600 dark:text-gray-400 mt-1 block">
-                    Bio, 7 Services, Pricing & Video
-                  </span>
-                </div>
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <Database className="w-6 h-6" />
-                </div>
+              <div className="surface-card p-4">
+                <p className="text-xs text-muted font-semibold">Owner Alerts Logged</p>
+                <p className="font-heading text-2xl font-bold text-ink mt-1">
+                  {notifications.length}
+                </p>
+              </div>
+              <div className="surface-card p-4">
+                <p className="text-xs text-muted font-semibold">Synced Site Chunks</p>
+                <p className="font-heading text-2xl font-bold text-ink mt-1">
+                  {stats?.syncedKnowledgeCount ?? syncedSummary.length}
+                </p>
+              </div>
+              <div className="surface-card p-4">
+                <p className="text-xs text-muted font-semibold">Custom Admin Entries</p>
+                <p className="font-heading text-2xl font-bold text-ink mt-1">
+                  {customEntries.length}
+                </p>
               </div>
             </div>
 
-            {/* Navigation Tabs */}
-            <div className="flex border-b border-slate-200 dark:border-white/10 space-x-1 sm:space-x-3 overflow-x-auto scrollbar-none">
+            {/* Admin Section Tabs */}
+            <div className="flex flex-wrap gap-2 border-b border-line pb-3">
               <button
+                type="button"
                 onClick={() => setActiveTab("leads")}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs font-bold cursor-pointer ${
                   activeTab === "leads"
-                    ? "border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400"
-                    : "border-transparent text-slate-600 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white"
+                    ? "bg-cobalt text-[var(--afb-on-action)]"
+                    : "surface-card text-ink hover:border-cobalt"
                 }`}
               >
-                📋 Captured Leads ({recentLeads.filter((l) => l.is_hot_lead).length})
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Qualified Leads ({leads.length})</span>
               </button>
               <button
-                onClick={() => setActiveTab("analytics")}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
-                  activeTab === "analytics"
-                    ? "border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400"
-                    : "border-transparent text-slate-600 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white"
+                type="button"
+                onClick={() => setActiveTab("knowledge")}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs font-bold cursor-pointer ${
+                  activeTab === "knowledge"
+                    ? "bg-cobalt text-[var(--afb-on-action)]"
+                    : "surface-card text-ink hover:border-cobalt"
                 }`}
               >
-                📊 Conversation Analytics
+                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Editable Knowledge Base ({customEntries.length})</span>
               </button>
               <button
-                onClick={() => setActiveTab("kb")}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
-                  activeTab === "kb"
-                    ? "border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400"
-                    : "border-transparent text-slate-600 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white"
+                type="button"
+                onClick={() => setActiveTab("notifications")}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs font-bold cursor-pointer ${
+                  activeTab === "notifications"
+                    ? "bg-cobalt text-[var(--afb-on-action)]"
+                    : "surface-card text-ink hover:border-cobalt"
                 }`}
               >
-                🧠 Knowledge Base & Tester
-              </button>
-              <button
-                onClick={() => setActiveTab("settings")}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
-                  activeTab === "settings"
-                    ? "border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400"
-                    : "border-transparent text-slate-600 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white"
-                }`}
-              >
-                ⚙️ Provider & System Config
+                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Owner Notifications ({notifications.length})</span>
               </button>
             </div>
 
-            {/* TAB 1: CAPTURED LEADS TABLE */}
+            {/* TAB 1: QUALIFIED LEADS & OWNER APPROVAL QUEUE */}
             {activeTab === "leads" && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-                  <div className="relative w-full sm:w-72">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search leads, email, phone..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white dark:bg-[#0D1236] border border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-                    <label className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-gray-300 font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={filterHotOnly}
-                        onChange={(e) => setFilterHotOnly(e.target.checked)}
-                        className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
-                      />
-                      <span>Hot Leads Only</span>
-                    </label>
-
-                    <button
-                      onClick={handleExportCSV}
-                      className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-purple-600/20 transition-all cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Export CSV</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-white dark:bg-[#0A0E2A] border border-slate-200 dark:border-white/10 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400 font-semibold uppercase tracking-wider">
-                        <tr>
-                          <th className="p-3.5">Time / Date</th>
-                          <th className="p-3.5">Lead Contact</th>
-                          <th className="p-3.5">Intent</th>
-                          <th className="p-3.5">User Inquiry</th>
-                          <th className="p-3.5">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-slate-700 dark:text-gray-300">
-                        {filteredLeads.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="p-8 text-center text-slate-600 dark:text-gray-400">
-                              No leads matching this filter yet. Start a chat in the AI assistant to test!
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredLeads.map((lead, idx) => (
-                            <tr key={lead.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors">
-                              <td className="p-3.5 font-mono text-[11px] text-slate-500 dark:text-gray-400 whitespace-nowrap">
-                                {lead.created_at ? new Date(lead.created_at).toLocaleString() : "Recent"}
-                              </td>
-                              <td className="p-3.5">
-                                {lead.captured_email && (
-                                  <div className="flex items-center gap-1 text-slate-900 dark:text-white font-semibold">
-                                    <Mail className="w-3 h-3 text-purple-500" />
-                                    <span>{lead.captured_email}</span>
-                                  </div>
-                                )}
-                                {lead.captured_phone && (
-                                  <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
-                                    <Phone className="w-3 h-3" />
-                                    <span>{lead.captured_phone}</span>
-                                  </div>
-                                )}
-                                {!lead.captured_email && !lead.captured_phone && (
-                                  <span className="text-slate-400 dark:text-gray-500 italic">No direct contact</span>
-                                )}
-                              </td>
-                              <td className="p-3.5">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30">
-                                  {lead.intent || "general"}
-                                </span>
-                              </td>
-                              <td className="p-3.5 max-w-xs truncate" title={lead.user_message}>
-                                {lead.user_message}
-                              </td>
-                              <td className="p-3.5 whitespace-nowrap">
-                                {lead.captured_phone ? (
-                                  <a
-                                    href={`https://wa.me/${lead.captured_phone.replace(/\D/g, "")}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-[11px] inline-flex items-center gap-1"
-                                  >
-                                    WhatsApp
-                                  </a>
-                                ) : lead.captured_email ? (
-                                  <a
-                                    href={`mailto:${lead.captured_email}`}
-                                    className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] inline-flex items-center gap-1"
-                                  >
-                                    Email
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-400 text-[11px]">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 2: CONVERSATION ANALYTICS */}
-            {activeTab === "analytics" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-6 rounded-2xl bg-white dark:bg-[#0A0E2A] border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
-                  <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white">
-                    User Inquiries by Topic
-                  </h3>
-                  <div className="space-y-3">
-                    {Object.entries(stats?.intentBreakdown || {}).map(([intent, count]: any) => (
-                      <div key={intent} className="space-y-1">
-                        <div className="flex justify-between text-xs font-semibold capitalize">
-                          <span>{intent.replace("_", " ")}</span>
-                          <span className="text-purple-600 dark:text-purple-400">{count} inquiries</span>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                          <div
-                            className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full"
-                            style={{
-                              width: `${Math.min(100, Math.max(8, (count / Math.max(1, stats?.totalInteractions || 1)) * 100))}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-6 rounded-2xl bg-white dark:bg-[#0A0E2A] border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
-                  <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white">
-                    Lead Conversion Health
-                  </h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-500/20">
-                      <div>
-                        <p className="text-xs text-purple-700 dark:text-purple-300 font-medium">Conversion Rate</p>
-                        <h4 className="font-heading font-extrabold text-2xl text-purple-900 dark:text-white mt-0.5">
-                          {stats?.totalInteractions > 0
-                            ? `${Math.round(((stats?.totalHotLeads || 0) / stats.totalInteractions) * 100)}%`
-                            : "0%"}
-                        </h4>
-                      </div>
-                      <Sparkles className="w-8 h-8 text-purple-500 opacity-60" />
-                    </div>
-
-                    <p className="text-xs text-slate-600 dark:text-gray-400 leading-relaxed">
-                      Every time a visitor shares their phone or email, the AI automatically creates a Hot Lead record in Supabase and triggers an instant notification to Faraz Ahmed.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: KNOWLEDGE BASE EXPLORER & TESTER */}
-            {activeTab === "kb" && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-1 p-6 rounded-2xl bg-white dark:bg-[#0A0E2A] border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
-                  <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white">
-                    Semantic Retrieval Tester
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-gray-400">
-                    Type a question below to see exactly which business knowledge chunks the RAG system extracts before answering.
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-heading text-xl font-bold text-ink">
+                    Qualified Lead Review Queue
+                  </h2>
+                  <p className="text-xs text-muted">
+                    No price, contract, or appointment is confirmed until you click Approve.
                   </p>
+                </div>
 
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      placeholder="e.g. How much does a website cost?"
-                      value={testQuery}
-                      onChange={(e) => setTestQuery(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#14183E] border border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
-                    />
-                    <button
-                      onClick={handleTestKnowledge}
-                      className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
-                    >
-                      Run Retrieval Test
-                    </button>
+                {leads.length === 0 ? (
+                  <p className="surface-card p-6 text-sm text-muted">
+                    No verified lead requests in the queue yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {leads.map((lead) => {
+                      const sp = lead.salesProfile;
+                      const priority = (sp?.leadPriority || "medium").toUpperCase();
+                      return (
+                        <div
+                          key={lead.referenceCode}
+                          className="surface-card p-5 flex flex-col gap-3"
+                        >
+                          <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                            <div className="space-y-1.5 text-sm">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <strong className="font-heading text-ink text-base">
+                                  {lead.name}
+                                </strong>
+                                {sp?.businessName && (
+                                  <span className="text-xs font-semibold text-muted">
+                                    ({sp.businessName})
+                                  </span>
+                                )}
+                                <span className="text-xs font-mono text-cobalt">
+                                  {lead.referenceCode}
+                                </span>
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-band text-ink">
+                                  {lead.state}
+                                </span>
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded border border-cobalt/40 text-cobalt">
+                                  {priority} PRIORITY
+                                </span>
+                                <span className="text-[11px] px-2 py-0.5 rounded border border-line text-muted">
+                                  {lead.mode}
+                                </span>
+                              </div>
+
+                              <p className="text-ink font-medium">
+                                {lead.trade}
+                                {sp?.location ? ` · ${sp.location}` : ""} ·{" "}
+                                {lead.services.join(" + ")} · {lead.timeframe}
+                                {sp?.budget ? ` · Budget: ${sp.budget}` : ""}
+                              </p>
+
+                              <p className="text-xs text-muted">
+                                {lead.contactType}: <strong>{lead.normalizedContact}</strong> ·
+                                Source: {lead.sourcePage} · Notify: {lead.notificationStatus}
+                                {lead.notificationChannels && lead.notificationChannels.length > 0
+                                  ? ` (${lead.notificationChannels.join(", ")})`
+                                  : ""}
+                              </p>
+
+                              {sp?.conversationSummary && (
+                                <p className="text-xs text-muted bg-band/70 p-2.5 rounded-[8px] border border-line">
+                                  <strong className="text-ink">Summary:</strong>{" "}
+                                  {sp.conversationSummary}
+                                </p>
+                              )}
+
+                              {sp?.recommendedNextAction && (
+                                <p className="text-xs text-cobalt font-medium">
+                                  <strong>Next action:</strong> {sp.recommendedNextAction}
+                                </p>
+                              )}
+
+                              {approvalLinkMap[lead.referenceCode] && (
+                                <p className="text-xs text-cobalt font-mono break-all pt-1">
+                                  One-time approval link: {approvalLinkMap[lead.referenceCode]}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              {lead.state === "verified_pending_review" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleLeadDecision(lead.referenceCode, "approve")}
+                                  className="btn-primary !min-h-[40px] !px-3 !text-xs"
+                                >
+                                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Approve</span>
+                                </button>
+                              )}
+                              {lead.state !== "rejected" && lead.state !== "cancelled" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleLeadDecision(lead.referenceCode, "reject")}
+                                  className="btn-secondary !min-h-[40px] !px-3 !text-xs"
+                                >
+                                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Reject</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* TAB 2: EDITABLE BUSINESS KNOWLEDGE BASE */}
+            {activeTab === "knowledge" && (
+              <section className="space-y-6">
+                <div className="surface-card p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-heading text-lg font-bold text-ink">
+                        {editingId ? "Edit Knowledge Entry" : "Add Business Knowledge Entry"}
+                      </h2>
+                      <p className="text-xs text-muted">
+                        Updates sync immediately into AI by Faraz Assistant without modifying code
+                        (Store: {kbStorageMode}). Never paste API keys or private credentials.
+                      </p>
+                    </div>
+                    {editingId && (
+                      <button
+                        type="button"
+                        onClick={resetKbForm}
+                        className="btn-secondary !min-h-[36px] !px-3 !text-xs"
+                      >
+                        Cancel edit
+                      </button>
+                    )}
                   </div>
 
-                  {testResults && (
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-2">
-                      <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider block">
-                        Matched {testResults.matchedChunks.length} Chunks:
-                      </span>
-                      {testResults.matchedChunks.map((chunk: any) => (
-                        <div key={chunk.id} className="text-xs p-2 rounded-lg bg-white dark:bg-[#0B0F2E] border border-slate-200 dark:border-white/10">
-                          <strong className="text-slate-900 dark:text-white block">{chunk.title}</strong>
-                          <span className="text-[10px] text-slate-500 font-mono">Category: {chunk.category}</span>
-                        </div>
-                      ))}
+                  <form onSubmit={handleSaveKnowledge} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="kb-title"
+                          className="block text-xs font-bold text-ink mb-1"
+                        >
+                          Entry Title
+                        </label>
+                        <input
+                          id="kb-title"
+                          type="text"
+                          required
+                          minLength={3}
+                          maxLength={120}
+                          value={kbTitle}
+                          onChange={(e) => setKbTitle(e.target.value)}
+                          placeholder="e.g., Holiday Support Hours or New Video Package Scope"
+                          className="w-full min-h-[42px] px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="kb-category"
+                          className="block text-xs font-bold text-ink mb-1"
+                        >
+                          Category
+                        </label>
+                        <select
+                          id="kb-category"
+                          value={kbCategory}
+                          onChange={(e) => setKbCategory(e.target.value)}
+                          className="w-full min-h-[42px] px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
+                        >
+                          {KNOWLEDGE_CATEGORIES.map((c) => (
+                            <option key={c.value} value={c.value}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="kb-keywords"
+                          className="block text-xs font-bold text-ink mb-1"
+                        >
+                          Trigger Keywords (comma-separated, EN / Urdu / Roman Urdu)
+                        </label>
+                        <input
+                          id="kb-keywords"
+                          type="text"
+                          value={kbKeywords}
+                          onChange={(e) => setKbKeywords(e.target.value)}
+                          placeholder="e.g., retainer, monthly support, maintenance, support hours"
+                          className="w-full min-h-[42px] px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="kb-priority"
+                          className="block text-xs font-bold text-ink mb-1"
+                        >
+                          Priority (1–10)
+                        </label>
+                        <input
+                          id="kb-priority"
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={kbPriority}
+                          onChange={(e) => setKbPriority(Number(e.target.value) || 9)}
+                          className="w-full min-h-[42px] px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="kb-content" className="block text-xs font-bold text-ink mb-1">
+                        Verified Business Fact / Answer Guidance
+                      </label>
+                      <textarea
+                        id="kb-content"
+                        required
+                        minLength={10}
+                        maxLength={2200}
+                        rows={4}
+                        value={kbContent}
+                        onChange={(e) => setKbContent(e.target.value)}
+                        placeholder="Write clear, truthful facts the assistant can share with customers..."
+                        className="w-full px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={kbEnabled}
+                          onChange={(e) => setKbEnabled(e.target.checked)}
+                          className="w-4 h-4 accent-[var(--afb-cobalt)]"
+                        />
+                        <span>Active in live AI Sales Assistant</span>
+                      </label>
+
+                      <button
+                        type="submit"
+                        disabled={kbSaving}
+                        className="btn-primary !min-h-[42px] !px-4 !text-xs"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {kbSaving
+                            ? "Saving..."
+                            : editingId
+                            ? "Update knowledge entry"
+                            : "Save to knowledge base"}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                {/* Custom Entries List */}
+                <div className="space-y-3">
+                  <h3 className="font-heading text-base font-bold text-ink">
+                    Custom Owner Knowledge Entries ({customEntries.length})
+                  </h3>
+                  {customEntries.length === 0 ? (
+                    <p className="surface-card p-5 text-sm text-muted">
+                      No custom admin entries added yet. The assistant is currently using all{" "}
+                      {syncedSummary.length} auto-synchronized website modules below.
+                    </p>
+                  ) : (
+                    customEntries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="surface-card p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                      >
+                        <div className="space-y-1 text-sm">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="font-heading text-ink">{entry.title}</strong>
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-band text-ink font-semibold">
+                              {entry.category}
+                            </span>
+                            <span className="text-[11px] text-muted">
+                              {entry.enabled ? "Active" : "Paused"} · Priority {entry.priority}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted whitespace-pre-line">{entry.content}</p>
+                          {entry.keywords.length > 0 && (
+                            <p className="text-[11px] text-cobalt">
+                              Keywords: {entry.keywords.join(", ")}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => startEditEntry(entry)}
+                            className="btn-secondary !min-h-[36px] !px-2.5 !text-xs"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteKnowledge(entry.id)}
+                            className="btn-secondary !min-h-[36px] !px-2.5 !text-xs text-[var(--afb-error)]"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))
                   )}
                 </div>
 
-                <div className="lg:col-span-2 space-y-3">
-                  <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white">
-                    Active Knowledge Chunks ({KNOWLEDGE_BASE.length})
+                {/* Read-only Auto-Synced Website Content */}
+                <div className="space-y-2">
+                  <h3 className="font-heading text-base font-bold text-ink">
+                    Auto-Synchronized Website Content ({syncedSummary.length} modules)
                   </h3>
-                  <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
-                    {KNOWLEDGE_BASE.map((chunk) => (
-                      <div
-                        key={chunk.id}
-                        className="p-4 rounded-xl bg-white dark:bg-[#0A0E2A] border border-slate-200 dark:border-white/10 space-y-2 shadow-sm"
-                      >
-                        <div className="flex items-center justify-between">
-                          <h4 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
-                            {chunk.title}
-                          </h4>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/5 text-purple-600 dark:text-purple-400">
-                            {chunk.category}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {syncedSummary.map((item) => (
+                      <div key={item.id} className="surface-card p-3.5 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="text-ink truncate">{item.title}</strong>
+                          <span className="px-1.5 py-0.5 rounded bg-band text-muted shrink-0">
+                            {item.category}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-gray-300 whitespace-pre-line leading-relaxed font-sans">
-                          {chunk.content}
-                        </p>
+                        <p className="text-muted line-clamp-2">{item.preview}…</p>
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* TAB 4: PROVIDER & SYSTEM SETTINGS */}
-            {activeTab === "settings" && (
-              <div className="max-w-3xl space-y-6">
-                <div className="p-6 rounded-2xl bg-white dark:bg-[#0A0E2A] border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
-                  <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white">
-                    AI Provider Configuration Status
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                      <div className="flex items-center justify-between mb-1">
-                        <strong className="text-xs text-slate-900 dark:text-white">Google Gemini</strong>
-                        {providerHealth?.availableProviders?.gemini ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        ) : (
-                          <span className="text-[10px] text-slate-400">Not configured</span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-mono">GEMINI_API_KEY</span>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                      <div className="flex items-center justify-between mb-1">
-                        <strong className="text-xs text-slate-900 dark:text-white">OpenAI GPT-4o</strong>
-                        {providerHealth?.availableProviders?.openai ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        ) : (
-                          <span className="text-[10px] text-slate-400">Not configured</span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-mono">OPENAI_API_KEY</span>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                      <div className="flex items-center justify-between mb-1">
-                        <strong className="text-xs text-slate-900 dark:text-white">Anthropic Claude</strong>
-                        {providerHealth?.availableProviders?.anthropic ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        ) : (
-                          <span className="text-[10px] text-slate-400">Not configured</span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-mono">ANTHROPIC_API_KEY</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-600 dark:text-gray-400 leading-relaxed">
-                    The AI architecture is completely provider-independent. Adding a <code className="font-mono text-purple-600 dark:text-purple-400">GEMINI_API_KEY</code> or <code className="font-mono text-purple-600 dark:text-purple-400">OPENAI_API_KEY</code> to your environment variables instantly upgrades the streaming LLM responses without rebuilding the app.
+            {/* TAB 3: REAL-TIME OWNER NOTIFICATIONS LOG */}
+            {activeTab === "notifications" && (
+              <section className="space-y-4">
+                <div>
+                  <h2 className="font-heading text-xl font-bold text-ink">
+                    Real-Time Owner Notification Log
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Deduplicated alerts dispatched after durable lead persistence (Email, Telegram,
+                    WhatsApp Business, or Sandbox log in preview).
                   </p>
                 </div>
-              </div>
+
+                {notifications.length === 0 ? (
+                  <p className="surface-card p-6 text-sm text-muted">
+                    No owner notifications dispatched yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {notifications.map((n) => (
+                      <div key={n.id} className="surface-card p-4 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-sm font-heading text-ink">{n.subject}</strong>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-band font-semibold text-ink">
+                              {n.status}
+                            </span>
+                            <span className="font-mono text-cobalt">{n.referenceCode}</span>
+                          </div>
+                        </div>
+                        <p className="text-muted">
+                          Channels: {n.channelsDispatched.join(", ") || "none"} · Sent:{" "}
+                          {new Date(n.createdAt).toLocaleString()}
+                        </p>
+                        <pre className="whitespace-pre-wrap font-sans text-xs text-ink bg-band/60 p-3 rounded-[8px] border border-line">
+                          {n.summaryText}
+                        </pre>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
-          </>
+          </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

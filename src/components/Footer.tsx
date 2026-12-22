@@ -1,284 +1,241 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Mail, Phone, MessageSquare, ArrowUpRight, ShieldCheck, Heart } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowUpRight, Star } from "lucide-react";
+import { BUSINESS } from "@/lib/site-config";
+import { useTrade } from "@/context/TradeContext";
+
+const FOOTER_SERVICES = [
+  { label: "AI Front Desk", href: "/ai-front-desk" },
+  { label: "Website development", href: "/services/website-development" },
+  { label: "WordPress & WooCommerce", href: "/services/wordpress-development" },
+  { label: "AI chatbots", href: "/services/ai-chatbots" },
+  { label: "AI agents (Email replies)", href: "/services/ai-agents" },
+  { label: "AI automation", href: "/services/ai-automation" },
+  { label: "SEO & Google Profile", href: "/services/seo-performance" },
+  { label: "E-commerce stores", href: "/services/ecommerce-solutions" },
+  { label: "Limo websites", href: "/services/limo-website-development" },
+  { label: "Systems integration", href: "/services/digital-solutions" },
+  { label: "Custom web tools", href: "/services/custom-software-development" },
+  { label: "Video editing", href: "/video-editing" },
+];
+
+const FOOTER_INDUSTRIES = [
+  { label: "Plumbing", href: "/industries/plumbing" },
+  { label: "HVAC", href: "/industries/hvac" },
+  { label: "Roofing", href: "/industries/roofing" },
+  { label: "Electrical", href: "/industries/electrical" },
+  { label: "Limo & Chauffeur", href: "/services/limo-website-development" },
+  { label: "Dental & Clinics", href: "/industries/dental-clinics" },
+  { label: "Landscaping", href: "/industries/landscaping" },
+  { label: "Restaurants", href: "/industries/restaurants" },
+  { label: "Every trade", href: "/contact?trade=other" },
+];
 
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { triggerBookingFlow } = useTrade();
+
+  const handleWhatsAppRequest = () => {
+    if (pathname === "/") {
+      triggerBookingFlow({ whatsapp: true });
+      document.getElementById("booking")?.scrollIntoView({ block: "start" });
+    } else {
+      router.push("/contact?channel=whatsapp");
+    }
+  };
 
   return (
-    <footer className="relative bg-slate-100/80 dark:bg-[#050711] border-t border-slate-200 dark:border-white/[0.08] pt-16 pb-12 overflow-hidden">
-      {/* Ambient background glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-24 bg-purple-900/10 blur-3xl pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 mb-12">
-          {/* Column 1: Brand Info */}
-          <div className="lg:col-span-2 flex flex-col gap-4">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="relative w-10 h-10 rounded-full p-[2px] bg-gradient-to-tr from-[#D6A84B] to-[#8B5CF6]">
-                <div className="relative w-full h-full rounded-full overflow-hidden bg-black">
-                  <Image
-                    src="/images/logo.jpg"
-                    alt="AI by Faraz Logo"
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-              <div>
-                <span className="font-heading font-bold text-lg text-slate-900 dark:text-white">AI by Faraz</span>
-                <p className="text-[10px] tracking-widest uppercase font-semibold text-slate-500 dark:text-gray-400">
-                  FARAZ AHMED
-                </p>
-              </div>
+    <footer
+      data-surface="dark"
+      className="surface-dark border-t border-white/15 pb-24 lg:pb-12"
+    >
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-14 pb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/20">
+          {/* Column 1: Brand */}
+          <div className="space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5 text-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/ai-by-faraz-logo.webp"
+                alt=""
+                aria-hidden="true"
+                width={40}
+                height={40}
+                className="w-10 h-10 rounded-full object-contain shrink-0 block"
+              />
+              <span className="font-heading text-xl font-extrabold tracking-[-0.03em] text-white">
+                AI by Faraz
+              </span>
             </Link>
-
-            <p className="text-sm text-slate-600 dark:text-gray-400 max-w-sm leading-relaxed">
-              Building intelligent websites, custom AI chatbots, business automation systems, and high-performance modern web applications tailored for real-world growth.
+            <p className="text-sm text-supporting leading-relaxed">
+              Websites, AI Front Desk, AI agents, and short-form video editing. Built directly in Toronto, Ontario.
             </p>
-
-            <div className="flex flex-col gap-2 pt-2 text-xs text-slate-600 dark:text-gray-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-supporting pt-1">
               <a
-                href="mailto:aiguidebyfaraz@gmail.com"
-                className="flex items-center gap-2 hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
-                id="footer-email-link"
-              >
-                <Mail className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                <span>aiguidebyfaraz@gmail.com</span>
-              </a>
-              <a
-                href="tel:+14374348789"
-                className="flex items-center gap-2 hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
-                id="footer-phone-link"
-              >
-                <Phone className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                <span>Call: +1 (437) 434-8789</span>
-              </a>
-              <a
-                href="https://wa.me/14374348789"
+                href={BUSINESS.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors"
-                id="footer-whatsapp-link"
+                className="underline underline-offset-4 hover:text-white min-h-[44px] inline-flex items-center"
               >
-                <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>WhatsApp: +1 (437) 434-8789</span>
+                LinkedIn
               </a>
-              <p className="text-[11px] text-slate-500 dark:text-gray-400 pt-0.5">
-                Toronto, ON • Serving GTA, Mississauga &amp; Worldwide
+              <a
+                href={BUSINESS.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 hover:text-white min-h-[44px] inline-flex items-center"
+              >
+                Instagram
+              </a>
+              <a
+                href={BUSINESS.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 hover:text-white min-h-[44px] inline-flex items-center"
+              >
+                YouTube
+              </a>
+              <a
+                href={BUSINESS.tiktok}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 hover:text-white min-h-[44px] inline-flex items-center"
+              >
+                TikTok
+              </a>
+            </div>
+          </div>
+
+          {/* Column 2: Services */}
+          <div>
+            <h2 className="font-heading text-sm font-bold text-white mb-4">
+              Services
+            </h2>
+            <ul className="space-y-2 text-sm text-supporting">
+              {FOOTER_SERVICES.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="hover:text-white hover:underline underline-offset-4 transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 3: Industries */}
+          <div>
+            <h2 className="font-heading text-sm font-bold text-white mb-4">
+              Industries
+            </h2>
+            <ul className="space-y-2 text-sm text-supporting">
+              {FOOTER_INDUSTRIES.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="hover:text-white hover:underline underline-offset-4 transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 4: Contact & Trust (NO printed phone number, NO pre-approval WhatsApp shortcut) */}
+          <div className="space-y-4">
+            <h2 className="font-heading text-sm font-bold text-white">
+              Contact Faraz
+            </h2>
+            <div className="space-y-1.5 text-sm text-supporting">
+              <p className="font-semibold text-white">{BUSINESS.founder}</p>
+              <p>{BUSINESS.areaServedShort}</p>
+              <p>
+                <a
+                  href={`mailto:${BUSINESS.email}`}
+                  className="underline underline-offset-4 hover:text-white inline-flex items-center min-h-[44px]"
+                >
+                  {BUSINESS.email}
+                </a>
               </p>
             </div>
 
-            {/* Social Icons Row */}
-            <div className="flex items-center gap-3 pt-2">
-              <a
-                href="https://wa.me/14374348789"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp"
-                className="w-8 h-8 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/30 text-[#25D366] flex items-center justify-center border border-[#25D366]/30 transition-all hover:scale-110"
+            <div>
+              <button
+                type="button"
+                onClick={handleWhatsAppRequest}
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-white underline underline-offset-4 hover:text-accent-dark cursor-pointer"
               >
-                <Phone className="w-4 h-4" />
-              </a>
-              <a
-                href="https://www.linkedin.com/in/faraz-ahmad-b11b36437/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className="w-8 h-8 rounded-full bg-[#0A66C2]/15 hover:bg-[#0A66C2]/30 text-[#0A66C2] flex items-center justify-center border border-[#0A66C2]/30 transition-all hover:scale-110"
-              >
-                <span className="font-bold text-xs">in</span>
-              </a>
-              <a
-                href="https://www.instagram.com/aibyfaraz"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="w-8 h-8 rounded-full bg-[#E1306C]/15 hover:bg-[#E1306C]/30 text-[#E1306C] flex items-center justify-center border border-[#E1306C]/30 transition-all hover:scale-110"
-              >
-                <span className="font-bold text-xs">IG</span>
-              </a>
-              <a
-                href="mailto:aiguidebyfaraz@gmail.com"
-                aria-label="Email"
-                className="w-8 h-8 rounded-full bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-400 flex items-center justify-center border border-cyan-500/30 transition-all hover:scale-110"
-              >
-                <Mail className="w-4 h-4" />
-              </a>
+                <span>Request WhatsApp access</span>
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <p className="text-xs text-supporting">
+                WhatsApp opens only after project review.
+              </p>
             </div>
-          </div>
 
-          {/* Column 2: Navigation */}
-          <div>
-            <h4 className="font-heading text-sm font-semibold text-slate-900 dark:text-white uppercase tracking-wider mb-4">
-              Navigation
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-gray-400">
-              <li>
-                <Link href="/" className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors">
-                  About Faraz
-                </Link>
-              </li>
-              <li>
-                <Link href="/services" className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors">
-                  All Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/portfolio" className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors">
-                  Client Portfolio
-                </Link>
-              </li>
-              <li>
-                <Link href="/process" className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors">
-                  Development Process
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors">
-                  Contact & Inquiries
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: The 6 Services */}
-          <div>
-            <h4 className="font-heading text-sm font-semibold text-slate-900 dark:text-white uppercase tracking-wider mb-4">
-              Services
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-gray-400">
-              <li>
-                <Link
-                  href="/video-editing"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group text-purple-700 dark:text-purple-300 font-medium"
-                >
-                  <span>Video Editing &amp; Reels 🎬</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/ai-automation"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>AI Automation</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/ai-chatbots"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>AI Chatbots</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/website-development"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>Website Development</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/ai-agents"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>AI Agents</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/ecommerce-solutions"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>E-commerce Solutions</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/custom-software-development"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>Custom Software</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/seo-performance"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>Technical SEO</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services/digital-solutions"
-                  className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1 group"
-                >
-                  <span>Cloud &amp; Digital Solutions</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Quick CTA Box */}
-          <div className="flex flex-col gap-3">
-            <h4 className="font-heading text-sm font-semibold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
-              Start A Project
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-gray-400">
-              Have an upcoming project or need advice on website development and AI automation?
-            </p>
-            <Link
-              href="/contact"
-              className="mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-100 dark:bg-purple-600/20 border border-purple-300 dark:border-purple-500/40 text-purple-800 dark:text-purple-300 text-xs font-semibold hover:bg-purple-200 dark:hover:bg-purple-600/30 transition-all shadow-md dark:shadow-purple-950/40"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Request Free Consultation</span>
-            </Link>
-            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-gray-500 mt-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-              <span>Independent Developer | 100% Quality Guaranteed</span>
+            <div className="pt-2 border-t border-white/15">
+              <a
+                href={BUSINESS.googleProfileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:underline underline-offset-4 min-h-[44px]"
+              >
+                <Star
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: "var(--afb-star-dark)", fill: "var(--afb-star-dark)" }}
+                  aria-hidden="true"
+                />
+                <span>5-star reviews on Google</span>
+                <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright & Legal */}
-        <div className="pt-8 border-t border-slate-200 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-gray-500">
-          <p>© {currentYear} AI by Faraz. All rights reserved. Owned by Faraz Ahmed.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy" className="hover:text-gray-300 transition-colors">
-              Privacy Policy
-            </Link>
-            <Link href="/terms" className="hover:text-gray-300 transition-colors">
-              Terms & Conditions
-            </Link>
-            <a
-              href="https://eliteclasslimo.ca"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-purple-400 hover:text-purple-300 transition-colors"
-            >
-              Client Spotlight: Elite Class Limo
-            </a>
+        {/* Legal & Disclosures */}
+        <div className="pt-7 flex flex-col gap-3 text-xs text-supporting">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span>© 2026 {BUSINESS.brand}</span>
+              <Link href="/privacy" className="hover:text-white underline underline-offset-4">
+                Privacy
+              </Link>
+              <Link href="/terms" className="hover:text-white underline underline-offset-4">
+                Terms
+              </Link>
+              <Link href="/guides" className="hover:text-white underline underline-offset-4">
+                Guides
+              </Link>
+              <Link href="/process" className="hover:text-white underline underline-offset-4">
+                Process
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    window.dispatchEvent(new CustomEvent("aibyfaraz:open-cookie-preferences"));
+                  }
+                }}
+                className="hover:text-white underline underline-offset-4 cursor-pointer"
+              >
+                Cookie preferences
+              </button>
+            </div>
+            <span>The chat assistant on this site is an AI, not a person.</span>
+            <span>
+              Need this site in an accessible format?{" "}
+              <Link href="/contact" className="underline underline-offset-4 hover:text-white">
+                Contact us
+              </Link>
+              .
+            </span>
           </div>
         </div>
       </div>

@@ -1,21 +1,18 @@
 import { NextResponse } from "next/server";
-import { getBackendHealthStatus } from "@/lib/supabase";
+import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Minimized public liveness probe.
+ * Does not expose database table readiness, private vault names, or provider internals to anonymous callers.
+ */
 export async function GET() {
-  const health = await getBackendHealthStatus();
-
-  return NextResponse.json({
-    status: health.supabaseConnected ? "healthy" : "degraded",
-    service: "AI by Faraz Backend API",
-    supabase: {
-      configured: health.configured,
-      connected: health.supabaseConnected,
-      postgresTablesReady: health.postgresTablesReady,
-      privateVaultReady: health.vaultBucketReady,
+  return NextResponse.json(
+    {
+      status: "ok",
+      timestamp: new Date().toISOString(),
     },
-    timestamp: new Date().toISOString(),
-  });
+    { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+  );
 }
-

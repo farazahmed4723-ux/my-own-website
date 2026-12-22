@@ -1,462 +1,383 @@
 import { KnowledgeChunk } from "./types";
+import { BUSINESS } from "@/lib/site-config";
+import { servicesData, serviceLocalContent } from "@/data/services";
+import { INDUSTRIES_DATA } from "@/data/industries";
+import { portfolioProjects } from "@/data/portfolio";
+import { VERIFIED_GALLERY_CLIPS, COMPARISON_PAIRS } from "@/data/video-clips";
+import { PUBLISHED_GUIDES } from "@/data/guides";
 
 /**
- * AI by Faraz - Comprehensive Structured Knowledge Base
- * Easy to update, covers all pages, services, pricing, portfolio, FAQs, and policies.
+ * Authoritative Knowledge Base for "AI by Faraz Assistant".
+ * Dynamically compiled from real website data files (services, industries, portfolio,
+ * video samples, guides, verified business info, and approved policies).
+ * - ZERO invented prices, reviews, metrics, results, or guarantees.
+ * - ZERO public phone numbers or pre-approval wa.me links.
+ * - Multilingual retrieval keywords (English, Roman Urdu, Urdu).
  */
-export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
-  // ---------------------------------------------------------------------------
-  // 1. FOUNDER & BIO
-  // ---------------------------------------------------------------------------
-  {
-    id: "bio_founder",
-    title: "Faraz Ahmed — Founder & Lead Engineer",
-    category: "bio",
-    keywords: [
-      "who is",
-      "about faraz",
-      "bio",
-      "founder",
-      "experience",
-      "faraz ahmed",
-      "location",
-      "toronto",
-      "canada",
-      "background",
-      "kon hai",
-      "kaun hai",
-      "who are you",
-    ],
-    priority: 10,
-    content: `
-Faraz Ahmed is the Founder & Lead AI / Full-Stack Engineer behind AI by Faraz (www.aibyfaraz.com), based in Toronto, Ontario, Canada, with 2+ years of hands-on full-stack web & AI engineering experience.
-• Live client work: 4 client websites — Elite Class Limo (eliteclasslimo.ca), Royal Twelve Limo (royaltwelvelimo.com), STN Trucking (infostntrucking.ca) and Tabreed & Takeef in Riyadh — plus his own AI by Faraz platform with this AI assistant.
-• Core expertise: Blazing-fast Next.js React web apps, custom headless WordPress (Elementor Pro/Bricks/Gutenberg), 24/7 custom RAG AI chatbots, autonomous AI agents, Shopify/WooCommerce e-commerce stores, and end-to-end CRM workflow automation pipelines (n8n, Make, Zapier).
-• Also specializes in high-retention viral video editing & 3D motion graphics for founders and personal brands.
-• Location: Based in Toronto, Canada. Works with ambitious clients across Toronto, the GTA, Canada, the United States, the UK, UAE/Middle East, and worldwide.
-• Core philosophy: Agency-level visual elegance paired with clean, scalable code architecture, clear milestone scopes, and rapid delivery.
-    `.trim(),
-  },
+function buildVerifiedKnowledgeBase(): KnowledgeChunk[] {
+  const chunks: KnowledgeChunk[] = [
+    {
+      id: "bio_founder",
+      title: "About Faraz Ahmed & AI by Faraz",
+      category: "bio",
+      priority: 10,
+      keywords: [
+        "who",
+        "about",
+        "faraz",
+        "founder",
+        "experience",
+        "toronto",
+        "gta",
+        "mississauga",
+        "agency",
+        "one person",
+        "location",
+        "contact",
+        "email",
+        "linkedin",
+        "kon",
+        "kaun",
+        "kahan",
+        "rabta",
+        "کون",
+        "کہاں",
+        "رابطہ",
+      ],
+      content: [
+        `${BUSINESS.founder} is the founder of ${BUSINESS.brand} (${BUSINESS.website}), based in Toronto, Ontario, serving the Greater Toronto Area (including Mississauga, Brampton, Vaughan, Markham, Oakville) and clients worldwide.`,
+        `- Core 3 Services: Business Websites, AI Agents (including AI Chatbots, AI Front Desk & Workflow Automation), and Short-Form Video Editing.`,
+        `- Experience: 2+ years building websites, AI systems, and short-form video edits.`,
+        `- Direct founder access: One-person studio — you speak directly with Faraz from discovery call to launch and support (no account managers or hand-offs).`,
+        `- Reviews: Verified Google reviews live on Faraz's Google Business Profile (never invent star counts or quote unverified review text).`,
+        `- Contact: Book a free discovery call through the qualified booking gate at /contact (or homepage #booking) or email ${BUSINESS.email}. Phone numbers are not published openly.`,
+        `- Official links: About (/about), LinkedIn (${BUSINESS.linkedin}), Instagram (${BUSINESS.instagram}), YouTube (${BUSINESS.youtube}), TikTok (${BUSINESS.tiktok}).`,
+      ].join("\n"),
+    },
+    {
+      id: "pricing_and_process",
+      title: "Pricing Policy, Timelines & Project Process",
+      category: "pricing",
+      priority: 10,
+      keywords: [
+        "price",
+        "cost",
+        "how much",
+        "quote",
+        "rate",
+        "package",
+        "budget",
+        "timeline",
+        "how long",
+        "process",
+        "steps",
+        "contract",
+        "kitna",
+        "kharcha",
+        "qeemat",
+        "paisay",
+        "waqt",
+        "din",
+        "قیمت",
+        "خرچہ",
+        "کتنا",
+        "پیسے",
+      ],
+      content: [
+        `Approved Pricing Policy:`,
+        `- No public price list, no starting rates, and no hidden fees. NEVER quote dollar figures or ranges.`,
+        `- Every project is quoted individually in writing after a short free discovery call.`,
+        `- Price depends on the number of pages, custom forms/features, AI/CRM integrations, or video length and editing complexity.`,
+        `- Contract and cancellation terms are confirmed clearly in writing in each project proposal before work starts.`,
+        `Process (/process):`,
+        `1. Free discovery call (via qualified booking gate at /contact)`,
+        `2. Clear written proposal with exact scope, cost, and realistic timeline`,
+        `3. Build with a private preview link to review before launch`,
+        `4. Launch, live testing, and post-launch support`,
+        `Typical Timelines: focused small business website 1–2 weeks; AI chatbot or AI Front Desk setup 1–2 weeks; larger custom builds or stores 2–4 weeks.`,
+      ].join("\n"),
+    },
+    {
+      id: "offer_ai_front_desk",
+      title: "AI Front Desk & Missed-Call Text-Back (/ai-front-desk)",
+      category: "service",
+      priority: 10,
+      keywords: [
+        "ai front desk",
+        "front desk",
+        "missed call",
+        "text back",
+        "sms",
+        "receptionist",
+        "answering service",
+        "after hours",
+        "voice",
+        "review request",
+        "guarantee",
+        "cal",
+        "call",
+        "مسڈ کال",
+      ],
+      content: [
+        `AI Front Desk (/ai-front-desk) — built for GTA home-service trades, limo companies, and local service businesses:`,
+        `1. Missed-call SMS text-back from your own business number when you cannot answer.`,
+        `2. 24/7 AI website chat grounded strictly in your real services, areas, and policies that qualifies leads and escalates sensitive topics to you.`,
+        `3. Neutral post-job Google review request workflow (sent after completed jobs, no positive-only review gating or incentives).`,
+        `- Important scope clarity: AI Front Desk is automated SMS text-back and website chat — NOT a live 24/7 voice call-answering agent.`,
+        `- Guarantee policy: Never promise guarantees automatically. Any optional 60-day / 5-booking terms apply only where explicitly included in an executed written proposal (/terms).`,
+      ].join("\n"),
+    },
+    {
+      id: "service_limo",
+      title: "Limo & Chauffeur Website Development (/services/limo-website-development)",
+      category: "service",
+      priority: 9,
+      keywords: [
+        "limo",
+        "limousine",
+        "chauffeur",
+        "airport",
+        "pearson",
+        "fleet",
+        "black car",
+        "booking website",
+        "limo website",
+      ],
+      content: [
+        `Limo Website Development (/services/limo-website-development) — B2B website development for limousine, black-car, and chauffeur companies (NOT passenger limo rental):`,
+        `- Online quote & ride request flows (pickup, drop-off, date, passengers, luggage, vehicle choice).`,
+        `- Fleet pages with real vehicle capacity details, airport/corporate/wedding service pages, mobile-first speed, and optional AI concierge / missed-call text-back.`,
+        `- Real GTA limo client proof: Elite Class Limo (/portfolio/elite-class-limo -> https://eliteclasslimo.ca/) and Royal Twelve Limo (/portfolio/royal-twelve-limo -> https://royaltwelvelimo.com/).`,
+      ].join("\n"),
+    },
+    {
+      id: "service_video_editing",
+      title: "Short-Form Video Editing — Reels, TikTok & Shorts (/video-editing)",
+      category: "video_editing",
+      priority: 10,
+      keywords: [
+        "video",
+        "editing",
+        "editor",
+        "reel",
+        "reels",
+        "tiktok",
+        "shorts",
+        "youtube",
+        "caption",
+        "captions",
+        "subtitles",
+        "roman urdu",
+        "urdu",
+        "vfx",
+        "masking",
+        "motion graphics",
+        "b-roll",
+        "raw",
+        "before after",
+        "ویڈیو",
+        "ایڈیٹنگ",
+        "کیپشن",
+      ],
+      content: [
+        `Short-Form Video Editing (/video-editing) — Instagram Reels, TikTok, and YouTube Shorts:`,
+        `- Turns raw phone footage into engaging vertical edits with tighter pacing, pause removal, voice cleanup, timed English / Roman Urdu / Urdu captions, 3D text behind the speaker, subject masking & VFX, and animated B-roll.`,
+        `- Verified Before/After comparisons on /video-editing#edits: ${COMPARISON_PAIRS.map((p) => `${p.title} (${p.before.duration} raw vs ${p.after.duration} edit)`).join("; ")}.`,
+        `- Verified edited portfolio clips on /video-editing#edits: ${VERIFIED_GALLERY_CLIPS.map((c) => `${c.title} (${c.duration} — ${c.technique})`).join("; ")}.`,
+        `- Share raw footage via Google Drive or Dropbox link; every edit package is quoted in writing based on clip length, volume, and style.`,
+      ].join("\n"),
+    },
+    {
+      id: "portfolio_all",
+      title: "Verified Real Client Portfolio Projects (/portfolio)",
+      category: "portfolio",
+      priority: 10,
+      keywords: [
+        "portfolio",
+        "work",
+        "project",
+        "projects",
+        "client",
+        "clients",
+        "example",
+        "examples",
+        "case study",
+        "proof",
+        "elite class",
+        "royal twelve",
+        "stn",
+        "trucking",
+        "tabreed",
+        "riyadh",
+        "kaam",
+        "namoona",
+        "کام",
+        "پروجیکٹ",
+      ],
+      content: [
+        `Verified real client websites (/portfolio) — describe ONLY verified scope, NEVER invent traffic, revenue, or conversion percentages:`,
+        ...portfolioProjects
+          .filter((p) => p.isRealClient)
+          .map(
+            (p, idx) =>
+              `${idx + 1}. ${p.title} (${p.category}) — ${p.projectType}: ${p.description} | Case study: /portfolio/${p.slug}${p.liveUrl ? ` | Live site: ${p.liveUrl}` : ""}`
+          ),
+      ].join("\n"),
+    },
+    {
+      id: "guides_and_checklist",
+      title: "Owner Guides & Missed-Call Checklist (/guides)",
+      category: "faq",
+      priority: 7,
+      keywords: [
+        "guide",
+        "guides",
+        "blog",
+        "article",
+        "checklist",
+        "missed call checklist",
+        "compare",
+        "vs",
+        "diy",
+        "agency",
+        "answering service",
+      ],
+      content: [
+        `Published Owner Guides (/guides):`,
+        ...PUBLISHED_GUIDES.map(
+          (g) => `- ${g.title} (/guides/${g.slug}): ${g.answerFirst}`
+        ),
+        `- Free Missed-Call Leak Checklist (/missed-call-checklist): 5-minute audit for GTA contractors to spot where phone calls and website enquiries drop off.`,
+      ].join("\n"),
+    },
+    {
+      id: "policies_privacy_security",
+      title: "Approved Policies — Privacy, Contact Gate, Dental & Honesty",
+      category: "policy",
+      priority: 8,
+      keywords: [
+        "privacy",
+        "terms",
+        "policy",
+        "data",
+        "spam",
+        "casl",
+        "whatsapp",
+        "phone",
+        "number",
+        "dental",
+        "medical",
+        "hipaa",
+        "phipa",
+        "ai",
+        "human",
+      ],
+      content: [
+        `Approved Policies (/privacy, /terms):`,
+        `- AI Transparency: Always disclose you are AI by Faraz Assistant, not Faraz Ahmed personally.`,
+        `- Qualified Contact Gate: Faraz's phone number is not published openly. Visitors verify their email or phone via a 6-digit single-use code on /contact (or homepage #booking); Faraz reviews requests before sending an approved booking or WhatsApp draft link.`,
+        `- Dental & Clinics Policy: Never provide medical/clinical advice, never collect patient symptoms or health data, and never claim HIPAA/PHIPA certification or fake dental case studies.`,
+        `- Privacy & CASL: Lead details are never sold. Optional marketing tips require a separate unchecked opt-in box and can be unsubscribed anytime.`,
+      ].join("\n"),
+    },
+  ];
 
-  // ---------------------------------------------------------------------------
-  // 2. SERVICES
-  // ---------------------------------------------------------------------------
-  {
-    id: "service_ai_automation",
-    title: "AI Automation & Workflow Pipelines",
-    category: "service",
-    keywords: [
-      "automation",
-      "ai automation",
-      "workflow",
-      "n8n",
-      "make",
-      "zapier",
-      "pipeline",
-      "crm",
-      "lead routing",
-      "hubspot",
-      "airtable",
-    ],
-    priority: 8,
-    content: `
-Service: AI Automation & Workflow Pipelines (Page: /services/ai-automation)
-• What it is: Self-operating business workflows that eliminate repetitive manual data entry, automate lead qualification, sync CRMs, and route client alerts 24/7.
-• Capabilities: n8n, Make.com, Zapier, custom webhooks, Supabase triggers, Slack/WhatsApp notifications, automatic invoice generation, AI email draft responses.
-• Business Benefits: Saves 15–30+ hours of team labor per week, zero manual data entry errors, instant 10-second response time to high-value leads.
-• Typical Timeline: 1 to 2 weeks for full setup, testing, and team training.
-    `.trim(),
-  },
-  {
-    id: "service_ai_chatbots",
-    title: "Custom RAG AI Chatbots",
-    category: "service",
-    keywords: [
-      "chatbot",
-      "chatbots",
-      "rag",
-      "ai chat",
-      "customer support",
-      "lead capture bot",
-      "supabase vector",
-      "smart bot",
-      "chat",
-    ],
-    priority: 9,
-    content: `
-Service: Custom AI Chatbots & RAG Assistants (Page: /services/ai-chatbots)
-• What it is: Intelligent 24/7 conversational agents trained exclusively on your company's documents, PDFs, products, and website pages using Retrieval-Augmented Generation (RAG).
-• Capabilities: Natural multilingual understanding (English, Urdu, Roman Urdu, Hindi, Spanish, French), automatic lead qualification & contact capture, instant human handover (WhatsApp, Call, Email), zero hallucination boundaries.
-• Tech Stack: OpenAI GPT-4o, Google Gemini, Anthropic Claude, Supabase pgvector, Next.js streaming API, Tailwind CSS glassmorphic widgets.
-• Deployment: Embeddable on any website (Next.js, WordPress, Shopify, Webflow) or integrated into WhatsApp / Telegram.
-• Typical Timeline: 1 to 2 weeks for ingest, training, UI polish, and production deployment.
-    `.trim(),
-  },
-  {
-    id: "service_website_dev",
-    title: "High-Performance Website Development",
-    category: "service",
-    keywords: [
-      "website",
-      "web development",
-      "nextjs",
-      "next.js",
-      "react",
-      "wordpress",
-      "landing page",
-      "frontend",
-      "full stack",
-      "seo",
-      "speed",
-    ],
-    priority: 9,
-    content: `
-Service: High-Performance Website Development (Page: /services/website-development)
-• What it is: Modern, conversion-focused websites engineered for speed, technical SEO supremacy, and sleek visual luxury.
-• Options:
-  1. Next.js 14 App Router: React, TypeScript, Tailwind CSS, Framer Motion, dynamic serverless APIs, 95+ Core Web Vitals score.
-  2. Custom WordPress: Elementor Pro, Bricks Builder, custom ACF fields, blazing fast caching, easy client CMS editor.
-• Inclusions: 100% mobile-first responsive design, dark/light mode toggle, technical Schema.org SEO, OpenGraph tags, SSL, contact forms with spam protection.
-• Typical Timeline: 1 to 2 weeks for landing pages; 2 to 3 weeks for full multi-page business websites.
-    `.trim(),
-  },
-  {
-    id: "service_ai_agents",
-    title: "Autonomous AI Agents",
-    category: "service",
-    keywords: [
-      "ai agent",
-      "agents",
-      "autonomous",
-      "tool calling",
-      "function calling",
-      "langchain",
-      "multi agent",
-      "research agent",
-    ],
-    priority: 8,
-    content: `
-Service: Autonomous AI Agents (Page: /services/ai-agents)
-• What it is: Multi-step AI agents that execute complex workflows autonomously: searching web databases, calling external APIs, extracting structured data, analyzing competitive market data, and drafting comprehensive reports.
-• Capabilities: Tool-use / function calling, self-healing retries, human-in-the-loop approvals, scheduled autonomous execution.
-• Tech Stack: LangChain, LangGraph, Python / Node.js, Vercel Serverless, Supabase, OpenAI / Claude function calling.
-• Typical Timeline: 2 to 4 weeks depending on the complexity of external tools and database logic.
-    `.trim(),
-  },
-  {
-    id: "service_ecommerce",
-    title: "High-Converting E-Commerce Stores",
-    category: "service",
-    keywords: [
-      "ecommerce",
-      "e-commerce",
-      "shopify",
-      "woocommerce",
-      "online store",
-      "shop",
-      "store build",
-      "stripe",
-      "paypal",
-    ],
-    priority: 8,
-    content: `
-Service: E-Commerce Storefronts (Page: /services/ecommerce-solutions)
-• What it is: High-converting Shopify and WooCommerce online stores with custom UX, 1-click checkout optimization, and automated inventory sync.
-• Features: Custom Liquid themes, upsell & cross-sell popups, Stripe / PayPal / Apple Pay integration, automated abandoned cart recovery, 24/7 AI shopping assistant.
-• Typical Timeline: 2 to 3 weeks.
-    `.trim(),
-  },
-  {
-    id: "service_custom_software",
-    title: "Custom Software & SaaS MVP Development",
-    category: "service",
-    keywords: [
-      "software",
-      "saas",
-      "mvp",
-      "custom portal",
-      "backend",
-      "database",
-      "postgresql",
-      "supabase",
-      "api development",
-    ],
-    priority: 7,
-    content: `
-Service: Custom Software & SaaS MVPs (Page: /services/custom-software)
-• What it is: Tailor-made web applications, client portals, internal team dashboards, and investor-ready SaaS MVPs.
-• Stack: Next.js, TypeScript, Supabase PostgreSQL, Firebase Auth, Stripe billing subscriptions, REST / GraphQL APIs.
-• Security & Architecture: Row-Level Security (RLS), role-based access control (RBAC), encrypted storage vaults, automated CI/CD deployment on Vercel or AWS.
-• Typical Timeline: 3 to 6 weeks for standard MVP release.
-    `.trim(),
-  },
-  {
-    id: "service_video_editing",
-    title: "Viral Video Editing & 3D Motion Graphics",
-    category: "video_editing",
-    keywords: [
-      "video editing",
-      "video",
-      "reels",
-      "shorts",
-      "tiktok",
-      "motion graphics",
-      "3d rotoscoping",
-      "roman urdu captions",
-      "sfx",
-      "b-roll",
-      "vfx",
-    ],
-    priority: 9,
-    content: `
-Service: Viral Video Editing & Motion Graphics (Page: /video-editing)
-• What it is: Turning raw phone camera recordings into scroll-stopping Instagram Reels, TikToks, and YouTube Shorts for founders and creators.
-• Distinctive Techniques:
-  1. 3D Text Behind Subject: Rotoscope typography placed inside the environment behind the speaker for 3D depth.
-  2. Kinetic Typography: Bold Roman Urdu and English highlighted captions timed word-for-word (for the 80% of viewers watching without audio).
-  3. Rapid Sentence Pacing: All dead pauses and awkward breaths excised.
-  4. Dynamic Camera Punch-Ins: Punch-in cuts and angle transitions so the footage never feels static.
-  5. Studio SFX & Audio Clean: Wind and background room echo removed, voice mastered, punchy sound design.
-• Showcase Reels: "Canada vs Pakistan" 3D VFX reel, "Asal Kamyabi" Urdu storytelling reel, "Self-Reliance" neon animated reel.
-• Packages: Starter Reel, Pro Viral Reel, and Monthly Growth Pack (10 Reels/Month) — every scope is quoted individually upon direct contact.
-    `.trim(),
-  },
+  // Add each distinct service page dynamically from src/data/services.ts
+  for (const svc of servicesData) {
+    if (svc.slug === "video-editing") continue;
+    const local = serviceLocalContent[svc.slug];
+    const faqText = local?.faqs
+      ? local.faqs.map((f) => `Q: ${f.question} A: ${f.answer}`).join(" | ")
+      : "";
+    chunks.push({
+      id: `service_${svc.slug}`,
+      title: `${svc.title} (/services/${svc.slug})`,
+      category: "service",
+      priority: 8,
+      keywords: [
+        svc.slug.replace(/-/g, " "),
+        svc.badge.toLowerCase(),
+        svc.title.toLowerCase(),
+        ...svc.technologies.map((t) => t.toLowerCase()),
+        ...(svc.slug === "ai-agents" ? ["email", "inbox", "draft", "reply", "replies"] : []),
+        ...(svc.slug === "ai-chatbots" ? ["chatbot", "chat bot", "website chat", "چیٹ بوٹ"] : []),
+        ...(svc.slug === "website-development" ? ["website", "web", "site", "banwani", "ویب سائٹ"] : []),
+      ],
+      content: [
+        `${svc.title} (URL: /services/${svc.slug}): ${svc.fullDescription}`,
+        `Key deliverables: ${svc.features.slice(0, 4).join("; ")}.`,
+        `Pricing factors (quoted in writing, no public prices): ${svc.priceDependsOn}`,
+        `Tools used where helpful: ${svc.technologies.join(", ")}.`,
+        faqText ? `FAQs: ${faqText}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
 
-  // ---------------------------------------------------------------------------
-  // 3. QUOTES & ESTIMATION POLICY
-  // ---------------------------------------------------------------------------
-  {
-    id: "pricing_guide",
-    title: "Custom Quotes & Estimation Policy",
-    category: "pricing",
-    keywords: [
-      "price",
-      "pricing",
-      "cost",
-      "how much",
-      "rate",
-      "quote",
-      "budget",
-      "charges",
-      "paise",
-      "kitne",
-      "fees",
-      "expensive",
-      "affordable",
-    ],
-    priority: 10,
-    content: `
-Custom Quotes & Estimation Policy:
-We do NOT publish generic fixed price lists or rate sheets online because every website, AI chatbot, automation workflow, and video package depends on your exact goals, integrations, and timeline.
+  // Add all 7 trade/industry pages dynamically from src/data/industries.ts
+  for (const ind of INDUSTRIES_DATA) {
+    chunks.push({
+      id: `industry_${ind.slug}`,
+      title: `Industry: ${ind.name} (/industries/${ind.slug})`,
+      category: "service",
+      priority: 7,
+      keywords: [
+        ind.slug,
+        ind.name.toLowerCase(),
+        ind.tradeId,
+        ...ind.keywords.map((k) => k.toLowerCase()),
+      ],
+      content: [
+        `${ind.h1} (URL: /industries/${ind.slug}): ${ind.openingAnswer}`,
+        `Included workflow: ${ind.included.slice(0, 3).join("; ")}.`,
+        ind.faqs.length
+          ? `FAQs: ${ind.faqs.slice(0, 2).map((f) => `Q: ${f.question} A: ${f.answer}`).join(" | ")}`
+          : "",
+        ind.slug === "dental-clinics"
+          ? `Important guardrail: Scheduling and general reception enquiries only — never collect clinical symptoms/patient health information and do not claim healthcare compliance certification or fake dental case studies.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
 
-How Quoting Works:
-• Every client project is quoted individually after reviewing your requirements.
-• Typical timelines: Landing pages & business sites (1–2 weeks), Custom RAG AI chatbots (1–2 weeks), E-commerce storefronts (2–3 weeks), SaaS MVPs (3–5 weeks), Single video reel edits (24–48 hours).
-• Free consultation & milestone proposal: Share your requirements here, submit the form at https://www.aibyfaraz.com/contact, or message Faraz directly on WhatsApp (+1 437-434-8789) for an exact quote.
-• Client Satisfaction Focus: Milestone staging demos and post-launch support included on custom web builds.
-    `.trim(),
-  },
+  return chunks;
+}
 
-  // ---------------------------------------------------------------------------
-  // 4. PORTFOLIO & VERIFIED CLIENTS
-  // ---------------------------------------------------------------------------
-  {
-    id: "portfolio_cases",
-    title: "Portfolio, Case Studies & Client Work",
-    category: "portfolio",
-    keywords: [
-      "portfolio",
-      "work",
-      "projects",
-      "case study",
-      "clients",
-      "elite class limo",
-      "royal twelve limo",
-      "stn",
-      "tabreed",
-      "proof",
-    ],
-    priority: 9,
-    content: `
-Client Projects & Portfolio (Page: /portfolio):
-1. Elite Class Limo (https://eliteclasslimo.ca/):
-   • Client: Luxury chauffeur & executive limousine service.
-   • Built: Luxury Next.js website with an instant ride quotation system and a fleet showcase.
-2. Royal Twelve Limo (https://royaltwelvelimo.com/):
-   • Client: Executive limousine & black SUV chauffeur service in Mississauga, Toronto & Pearson Airport (YYZ).
-   • Built: Next.js luxury platform with interactive quote booking, Google Maps integration, 24/7 AI Concierge bot, and local SEO.
-3. STN Trucking Ltd. (https://infostntrucking.ca/):
-   • Client: Commercial trucking, moving and flatbed hauling company in Surrey / Lower Mainland, BC.
-   • Built: Fleet and logistics website with instant freight quote capture.
-4. Tabreed & Takeef (Riyadh, Saudi Arabia):
-   • Client: HVAC & home appliance maintenance company.
-   • Built: Arabic (RTL) website with WhatsApp service dispatch and inspection booking.
-5. AI by Faraz (www.aibyfaraz.com): Faraz's own Next.js platform with this AI assistant.
-• Video editing samples are on /video-editing.
-• These are the only client projects to mention. Never invent other clients, case studies, reviews, ratings, or price numbers.
-    `.trim(),
-  },
+export const KNOWLEDGE_BASE: KnowledgeChunk[] = buildVerifiedKnowledgeBase();
 
-  // ---------------------------------------------------------------------------
-  // 5. CONTACT & HANDOVER
-  // ---------------------------------------------------------------------------
-  {
-    id: "contact_details",
-    title: "Direct Contact Channels & Availability",
-    category: "contact",
-    keywords: [
-      "contact",
-      "whatsapp",
-      "email",
-      "phone",
-      "call",
-      "hire",
-      "reach out",
-      "book consultation",
-      "rabta",
-      "number",
-      "how to hire",
-    ],
-    priority: 10,
-    content: `
-Direct Contact Channels for Faraz Ahmed:
-• WhatsApp: +1 (437) 434-8789 (Fastest response — 1-click chat: https://wa.me/14374348789)
-• Email: aiguidebyfaraz@gmail.com
-• Phone: +1 (437) 434-8789
-• Project Brief & Quote Form: https://www.aibyfaraz.com/contact
-• Location: Toronto, Ontario, Canada (Serving Toronto, Mississauga, the GTA & worldwide).
-• Consultation: Free 30-minute discovery call available to assess your website, AI workflow, or video editing vision.
-    `.trim(),
-  },
-
-  // ---------------------------------------------------------------------------
-  // 6. POLICIES & GUARANTEES
-  // ---------------------------------------------------------------------------
-  {
-    id: "policies_guarantees",
-    title: "Business Policies, Quality Guarantee & IP Ownership",
-    category: "policy",
-    keywords: [
-      "guarantee",
-      "policy",
-      "satisfaction",
-      "ownership",
-      "code",
-      "refund",
-      "maintenance",
-      "revisions",
-      "terms",
-    ],
-    priority: 7,
-    content: `
-Client Policies & Commitments:
-• 100% Client Satisfaction Guarantee: Revisions are made until the solution matches the agreed specifications.
-• 100% IP & Code Ownership: Upon final payment, the client receives 100% full rights to all source code, Figma designs, assets, and deployment environments. No vendor lock-in.
-• Confidentiality & NDAs: Your business data, proprietary workflows, and customer lists are kept strictly confidential under mutual NDA standards.
-• Post-Launch Support: Every website and custom software build comes with 30 days of free bug-fix warranty and handover documentation.
-    `.trim(),
-  },
-
-  // ---------------------------------------------------------------------------
-  // 7. FREQUENTLY ASKED QUESTIONS
-  // ---------------------------------------------------------------------------
-  {
-    id: "faqs_general",
-    title: "Frequently Asked Questions",
-    category: "faq",
-    keywords: [
-      "faq",
-      "faqs",
-      "questions",
-      "how does it work",
-      "process",
-      "start",
-      "payment",
-      "technology",
-      "support",
-    ],
-    priority: 8,
-    content: `
-Common Frequently Asked Questions:
-Q: How quickly can we start my project?
-A: Usually within 24 to 48 hours of initial consultation and scope sign-off.
-
-Q: Do you work with clients outside Canada?
-A: Yes! Over 60% of Faraz's clients are located across the United States, UK, UAE, Pakistan, and Europe. All meetings and updates are handled smoothly via Zoom, Google Meet, and WhatsApp.
-
-Q: Can I update content myself after launch?
-A: Absolutely. WordPress sites are configured with intuitive visual page builders, and Next.js / SaaS projects are delivered with headless CMS or Supabase management panels.
-
-Q: What makes your AI chatbots different from basic bots?
-A: Unlike generic rule-based widgets that show rigid multiple-choice menus, Faraz builds context-aware RAG systems powered by real LLMs (OpenAI GPT-4o, Gemini, Claude) connected to your actual company documentation with instant lead-saving to Supabase and 1-click WhatsApp escalation.
-    `.trim(),
-  },
-];
-
-/**
- * Intelligent Retrieval Engine:
- * Scores and extracts the most relevant knowledge chunks for any user query.
- */
-export function retrieveKnowledgeContext(query: string, maxChunks = 4): {
-  context: string;
-  matchedChunks: KnowledgeChunk[];
+export function retrieveKnowledgeContext(
+  query: string,
+  topK = 5
+): {
+  contextText: string;
+  matchedIds: string[];
 } {
-  const normalizedQuery = query.toLowerCase();
-  const queryTokens = normalizedQuery
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .filter((t) => t.length > 2);
+  const q = query.toLowerCase();
+  const tokens = q
+    .split(/[\s,?.!:/\-–—]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
 
   const scored = KNOWLEDGE_BASE.map((chunk) => {
-    let score = 0;
-
-    // Check keywords
+    let score = (chunk.priority ?? 5) * 0.25;
     for (const kw of chunk.keywords) {
-      if (normalizedQuery.includes(kw)) {
-        score += 8;
-      }
-      for (const token of queryTokens) {
-        if (kw.includes(token)) {
-          score += 2;
+      if (q.includes(kw)) {
+        score += kw.includes(" ") ? 5 : 3.5;
+      } else {
+        for (const tok of tokens) {
+          if (kw === tok) score += 2.5;
         }
       }
     }
-
-    // Check title match
-    const titleLower = chunk.title.toLowerCase();
-    for (const token of queryTokens) {
-      if (titleLower.includes(token)) score += 4;
-    }
-
-    // Content match
-    const contentLower = chunk.content.toLowerCase();
-    for (const token of queryTokens) {
-      if (contentLower.includes(token)) score += 1;
-    }
-
-    // Base priority bonus
-    score += chunk.priority || 0;
-
     return { chunk, score };
-  });
+  }).sort((a, b) => b.score - a.score);
 
-  scored.sort((a, b) => b.score - a.score);
-
-  // Take top chunks with positive score, or fallback to bio + services if no specific match
-  let topChunks = scored.filter((s) => s.score > 2).slice(0, maxChunks).map((s) => s.chunk);
-
-  if (topChunks.length === 0) {
-    topChunks = KNOWLEDGE_BASE.filter(
-      (c) => c.id === "bio_founder" || c.id === "pricing_guide" || c.id === "contact_details"
-    );
-  }
-
-  const contextText = topChunks
-    .map((c) => `=== [KNOWLEDGE: ${c.title.toUpperCase()}] ===\n${c.content}`)
-    .join("\n\n");
-
+  const selected = scored.slice(0, topK).map((s) => s.chunk);
   return {
-    context: contextText,
-    matchedChunks: topChunks,
+    contextText: selected.map((c) => `### ${c.title}\n${c.content}`).join("\n\n"),
+    matchedIds: selected.map((c) => c.id),
   };
 }

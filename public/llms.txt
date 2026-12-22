@@ -1,35 +1,72 @@
-# AI by Faraz — Web Engineering & AI Solutions Studio
+# AI by Faraz
 
-> AI by Faraz (https://www.aibyfaraz.com) is an independent, Toronto-based full-stack web development and AI solutions studio founded and led by Faraz Ahmed (2+ years of experience). Specializing in high-performance Next.js & WordPress websites, Shopify & WooCommerce e-commerce stores, custom 24/7 RAG AI chatbots, autonomous AI agents, and CRM workflow automations.
+> Business websites, AI agents, and short-form video editing built in Toronto by Faraz Ahmed for Greater Toronto Area and worldwide businesses.
 
-## Founder & Direct Contact
-- Founder & Lead Engineer: Faraz Ahmed
+## Business Summary
+- Founder: Faraz Ahmed
+- Brand: AI by Faraz
+- Location: Toronto, Ontario, Canada (serving the Greater Toronto Area including Mississauga, and clients worldwide)
+- Experience: 2+ years building websites, AI systems, and short-form video edits directly with business owners (one-person studio, no account managers)
+- Contact email: aiguidebyfaraz@gmail.com
 - Website: https://www.aibyfaraz.com
-- Email: aiguidebyfaraz@gmail.com
-- WhatsApp / Phone: +1 (437) 434-8789 (https://wa.me/14374348789)
 - LinkedIn: https://www.linkedin.com/in/faraz-ahmad-b11b36437/
 - Instagram: https://www.instagram.com/aibyfaraz
-- Based in: Toronto, Ontario, Canada
-- Service Regions: Toronto & the GTA (Mississauga, Brampton, Vaughan, Markham), Canada, United States, Worldwide
+- YouTube: https://www.youtube.com/@aibyfaraz
+- TikTok: https://www.tiktok.com/@aibyfaraz
+- Pricing policy: No public price list; every project is quoted individually in writing after a free discovery call with no hidden fees.
 
-## Core Services
-- [AI Automation](https://www.aibyfaraz.com/services/ai-automation): End-to-end business workflow & CRM pipelines using n8n, Make, Zapier, Node.js, Python, and Webhooks.
-- [AI Chatbots](https://www.aibyfaraz.com/services/ai-chatbots): Custom 24/7 RAG customer support and lead-qualification chatbots for websites and WhatsApp.
-- [Website Development](https://www.aibyfaraz.com/services/website-development): Blazing-fast Next.js (TypeScript, Tailwind CSS) applications and custom WordPress platforms with 95+ Core Web Vitals.
-- [AI Agents](https://www.aibyfaraz.com/services/ai-agents): Autonomous tool-calling AI agents integrated with business APIs, databases, and internal operations.
-- [E-Commerce Solutions](https://www.aibyfaraz.com/services/ecommerce-solutions): High-converting Shopify and WooCommerce online stores with custom checkout UX and automated order flows.
-- [Custom Software Development](https://www.aibyfaraz.com/services/custom-software-development): SaaS MVPs, client portals, analytics dashboards, and Supabase/PostgreSQL backends.
+## Core Three Services
+- Business Websites (Next.js, WordPress, Shopify, Limo Booking Websites): https://www.aibyfaraz.com/services/website-development
+- AI Agents, Chatbots & Automation (Website Chat, Email Draft Agents, AI Front Desk): https://www.aibyfaraz.com/services/ai-agents
+- Short-Form Video Editing (Instagram Reels, TikTok, YouTube Shorts): https://www.aibyfaraz.com/video-editing
+
+## AI Front Desk (Text & Web Chat — Not Live 24/7 Voice)
+- URL: https://www.aibyfaraz.com/ai-front-desk
+- What it includes: Missed-call SMS text-back from the business's own number, 24/7 AI website chat grounded in real business services and policies, and post-job Google review request workflows.
+- Scope clarity: Text and website chat automation — not a live voice call-answering agent.
+- Human handover: The AI identifies itself as an assistant; sensitive questions go straight to the business owner.
+
+## All Service Pages
+- Services Hub: https://www.aibyfaraz.com/services
+- Website Development: https://www.aibyfaraz.com/services/website-development
+- WordPress & WooCommerce: https://www.aibyfaraz.com/services/wordpress-development
+- AI Chatbots: https://www.aibyfaraz.com/services/ai-chatbots
+- AI Agents: https://www.aibyfaraz.com/services/ai-agents
+- AI Automation: https://www.aibyfaraz.com/services/ai-automation
+- Local SEO & Performance: https://www.aibyfaraz.com/services/seo-performance
+- Shopify & E-commerce: https://www.aibyfaraz.com/services/ecommerce-solutions
+- Limo Website Development (B2B): https://www.aibyfaraz.com/services/limo-website-development
+- Website & Systems Integration: https://www.aibyfaraz.com/services/digital-solutions
+- Custom Web Tools & Portals: https://www.aibyfaraz.com/services/custom-software-development
+- Video Editing (Reels & Shorts): https://www.aibyfaraz.com/video-editing
+
+## Industries Served
+- HVAC: https://www.aibyfaraz.com/industries/hvac
+- Plumbing: https://www.aibyfaraz.com/industries/plumbing
+- Roofing: https://www.aibyfaraz.com/industries/roofing
+- Electrical: https://www.aibyfaraz.com/industries/electrical
+- Limo & Chauffeur (B2B websites): https://www.aibyfaraz.com/services/limo-website-development
+- Dental & Clinics: https://www.aibyfaraz.com/industries/dental-clinics
+- Landscaping: https://www.aibyfaraz.com/industries/landscaping
+- Restaurants: https://www.aibyfaraz.com/industries/restaurants
+
+## Real Client Case Studies
+- Portfolio Hub: https://www.aibyfaraz.com/portfolio
+- Elite Class Limo (GTA): https://www.aibyfaraz.com/portfolio/elite-class-limo
+- Royal Twelve Limo (GTA): https://www.aibyfaraz.com/portfolio/royal-twelve-limo
+- STN Trucking Ltd. (GTA): https://www.aibyfaraz.com/portfolio/stn-trucking-ltd
+- Tabreed (HVAC, Riyadh): https://www.aibyfaraz.com/portfolio/tabreed-riyadh
+
+## Owner Guides & Checklist
+- Guides Hub: https://www.aibyfaraz.com/guides
+- How much does a small business website cost in Toronto: https://www.aibyfaraz.com/guides/small-business-website-cost-toronto
+- AI receptionist vs answering service for small business: https://www.aibyfaraz.com/guides/ai-receptionist-vs-answering-service
+- Missed-Call Leak Checklist: https://www.aibyfaraz.com/missed-call-checklist
 
 ## Key Pages
-- [Home](https://www.aibyfaraz.com/)
-- [About Faraz Ahmed](https://www.aibyfaraz.com/about)
-- [All Services](https://www.aibyfaraz.com/services)
-- [Portfolio & Client Case Studies](https://www.aibyfaraz.com/portfolio)
-- [6-Stage Engineering Process](https://www.aibyfaraz.com/process)
-- [Contact & Project Inquiry](https://www.aibyfaraz.com/contact)
-
-## Highlighted Client Work
-- Client Deployment: Elite Class Limo (https://eliteclasslimo.ca/) — Luxury transportation booking & brand platform.
-- Client Deployment: Royal Twelve Limo (https://royaltwelvelimo.com/) — Mississauga & Toronto executive airport/wedding limo platform with AI Concierge.
-- Other client websites: STN Trucking (https://infostntrucking.ca/) and Tabreed & Takeef (Riyadh).
-- Pricing: Every project is quoted individually with no fixed public price list — contact Faraz directly with your requirements for a custom quote.
+- Home: https://www.aibyfaraz.com
+- Book a Free Call: https://www.aibyfaraz.com/contact
+- About: https://www.aibyfaraz.com/about
+- Process: https://www.aibyfaraz.com/process
+- Privacy Policy: https://www.aibyfaraz.com/privacy
+- Terms & Conditions: https://www.aibyfaraz.com/terms

@@ -21,7 +21,7 @@ export function extractLeadSignals(text: string): {
   const email = emailMatch ? emailMatch[1].toLowerCase() : undefined;
 
   // 2. Phone extraction (international & North American formats)
-  // Matches formats like +1 437 434 8789, (437) 434-8789, +92 300 1234567, 03001234567, 4374348789
+  // Matches standard North American / international phone number formats (e.g. +1 416-555-0125)
   const phoneRegex = /(?:(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{2,4}\)?[-.\s]?)?\d{3,4}[-.\s]?\d{3,4}[-.\s]?\d{0,4})/;
   let phone: string | undefined = undefined;
   const digitsOnly = trimmed.replace(/\D/g, "");

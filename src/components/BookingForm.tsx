@@ -1,0 +1,1000 @@
+"use client";
+
+import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { useTrade } from "@/context/TradeContext";
+import { IS_PREVIEW_ENV } from "@/lib/site-config";
+import { trackEvent } from "@/lib/analytics";
+
+const SERVICE_OPTIONS = [
+  { id: "service0", value: "AI Agents", desc: "Email replies & inbox tasks" },
+  { id: "service1", value: "Video Editing", desc: "Reels, TikToks & Shorts" },
+  { id: "service2", value: "AI Chatbots", desc: "Website enquiries" },
+  { id: "service3", value: "Website Development", desc: "New site or redesign" },
+  { id: "service4", value: "AI Front Desk", desc: "Missed calls & reviews" },
+  { id: "service5", value: "AI Automation", desc: "Follow-ups & workflows" },
+  { id: "undecided", value: "Not sure yet", desc: "" },
+] as const;
+
+const BUSINESS_TYPES = [
+  "Creator / personal brand",
+  "Plumbing",
+  "HVAC",
+  "Roofing",
+  "Electrical",
+  "Limo & Chauffeur",
+  "Dental & Clinics",
+  "Landscaping",
+  "Restaurants",
+  "Another trade",
+  "Other",
+] as const;
+
+const PURPOSE_OPTIONS = [
+  { value: "hire", label: "I’m ready to hire for a project" },
+  { value: "quote", label: "I need a quote for a project" },
+  { value: "explore", label: "I’m exploring services or examples" },
+  { value: "other", label: "Jobs, training or general questions" },
+] as const;
+
+const TIMEFRAME_OPTIONS = [
+  "This month",
+  "In 1–3 months",
+  "Later or still deciding",
+] as const;
+
+function mapSlugToService(raw?: string): string | null {
+  if (!raw) return null;
+  const v = raw.toLowerCase().trim();
+  if (v.includes("agent") || v.includes("email")) return "AI Agents";
+  if (v.includes("video") || v.includes("reel") || v.includes("edit")) return "Video Editing";
+  if (v.includes("chatbot") || v.includes("chat")) return "AI Chatbots";
+  if (v.includes("front desk") || v.includes("front-desk") || v.includes("missed")) return "AI Front Desk";
+  if (v.includes("automation")) return "AI Automation";
+  if (
+    v.includes("website") ||
+    v.includes("wordpress") ||
+    v.includes("ecommerce") ||
+    v.includes("limo") ||
+    v.includes("seo") ||
+    v.includes("custom") ||
+    v.includes("digital")
+  ) {
+    return "Website Development";
+  }
+  return null;
+}
+
+function mapTradeToOption(raw?: string): string {
+  if (!raw) return "";
+  const v = raw.toLowerCase().trim();
+  if (v.includes("creator")) return "Creator / personal brand";
+  if (v.includes("plumb")) return "Plumbing";
+  if (v.includes("hvac")) return "HVAC";
+  if (v.includes("roof")) return "Roofing";
+  if (v.includes("electr")) return "Electrical";
+  if (v.includes("limo") || v.includes("chauffeur")) return "Limo & Chauffeur";
+  if (v.includes("dental") || v.includes("clinic")) return "Dental & Clinics";
+  if (v.includes("landscap")) return "Landscaping";
+  if (v.includes("restaurant")) return "Restaurants";
+  if (v.includes("another")) return "Another trade";
+  if (v.includes("other")) return "Other";
+  return "";
+}
+
+interface FieldError {
+  fieldId: string;
+  message: string;
+}
+
+interface BookingFormProps {
+  defaultTrade?: string;
+  defaultNeed?: string;
+  defaultService?: string;
+  defaultWhatsApp?: boolean;
+  defaultSampleRef?: string;
+  sourcePage?: string;
+}
+
+/**
+ * Qualified Contact Gate — Two-step review flow (Faraz-Booking.html specification).
+ * Local Phase 1A preview: all verification, owner review, and approval states are
+ * simulated locally. Zero emails, SMS, webhooks, CRM writes, or calendar bookings occur.
+ */
+export default function BookingForm({
+  defaultTrade = "",
+  defaultNeed = "",
+  defaultService = "",
+  defaultWhatsApp = false,
+  defaultSampleRef = "",
+  sourcePage = "/",
+}: BookingFormProps) {
+  const { selectedTrade, setIsFormFocused, setIsBookingInView, bookingRequest } = useTrade();
+
+  const [step, setStep] = useState<1 | 2>(1);
+  const [whatsappMode, setWhatsappMode] = useState<boolean>(defaultWhatsApp);
+  const [services, setServices] = useState<string[]>(() => {
+    const initial = mapSlugToService(defaultService || defaultNeed);
+    return initial ? [initial] : [];
+  });
+  const [trade, setTrade] = useState<string>(() => mapTradeToOption(defaultTrade));
+  const [purpose, setPurpose] = useState<string>("");
+  const [timeframe, setTimeframe] = useState<string>("");
+  const [sampleRef, setSampleRef] = useState<string>(defaultSampleRef);
+
+  // Step 2 fields (name + one chosen contact only)
+  const [name, setName] = useState<string>("");
+  const [method, setMethod] = useState<"email" | "tel">("email");
+  const [contactValue, setContactValue] = useState<string>("");
+  const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
+  const [honeypot, setHoneypot] = useState<string>("");
+
+  // Real server-backed verification & pending-review state machine (NO client self-approval)
+  const [stage, setStage] = useState<"inputs" | "otp" | "pending">("inputs");
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [referenceCode, setReferenceCode] = useState<string>("");
+  const [otpInput, setOtpInput] = useState<string>("");
+  const [sandboxOtpHint, setSandboxOtpHint] = useState<string>("");
+  const [serverMessage, setServerMessage] = useState<string>("");
+  const [showLearnMore, setShowLearnMore] = useState<boolean>(false);
+  const [errors, setErrors] = useState<FieldError[]>([]);
+  const leadTrackedRef = useRef<boolean>(false);
+
+  const formCardRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  // Observe whether the booking form is in view so mobile sticky bar hides cleanly
+  useEffect(() => {
+    const node = formCardRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setIsBookingInView(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.1 }
+    );
+    io.observe(node);
+    return () => {
+      io.disconnect();
+      setIsBookingInView(false);
+    };
+  }, [setIsBookingInView]);
+
+  // Carry deliberate trade choice from the trade selector when visitor hasn't manually changed it
+  useEffect(() => {
+    if (selectedTrade) {
+      const mapped = mapTradeToOption(selectedTrade);
+      if (mapped) setTrade(mapped);
+    }
+  }, [selectedTrade]);
+
+  // Respond to explicit CTA clicks (hero, email agent, video edit, contact launcher, WhatsApp)
+  useEffect(() => {
+    if (!bookingRequest) return;
+    setWhatsappMode(Boolean(bookingRequest.whatsapp));
+    if (bookingRequest.services && bookingRequest.services.length > 0) {
+      const mapped = bookingRequest.services
+        .map((s) => mapSlugToService(s) || s)
+        .filter((s) => SERVICE_OPTIONS.some((o) => o.value === s));
+      if (mapped.length > 0) {
+        setServices((prev) => {
+          const next = new Set(prev.filter((x) => x !== "Not sure yet"));
+          mapped.forEach((m) => next.add(m));
+          return Array.from(next);
+        });
+      }
+    }
+    if (bookingRequest.trade) {
+      const mappedTrade = mapTradeToOption(bookingRequest.trade);
+      if (mappedTrade) setTrade(mappedTrade);
+    }
+    if (bookingRequest.sampleRef) {
+      setSampleRef(bookingRequest.sampleRef);
+    }
+    setStep(1);
+    setStage("inputs");
+    setErrors([]);
+    setShowLearnMore(false);
+    requestAnimationFrame(() => {
+      headingRef.current?.focus({ preventScroll: true });
+    });
+  }, [bookingRequest]);
+
+  const toggleService = (val: string) => {
+    setErrors([]);
+    setServices((prev) => {
+      if (val === "Not sure yet") {
+        return prev.includes("Not sure yet") ? [] : ["Not sure yet"];
+      }
+      const withoutUndecided = prev.filter((s) => s !== "Not sure yet");
+      return withoutUndecided.includes(val)
+        ? withoutUndecided.filter((s) => s !== val)
+        : [...withoutUndecided, val];
+    });
+  };
+
+  const isHiringOrQuote = purpose === "hire" || purpose === "quote";
+  const isInfoOnly = purpose === "explore" || purpose === "other";
+
+  const getErrorFor = (fieldId: string) =>
+    errors.find((e) => e.fieldId === fieldId)?.message;
+
+  const handleContinueStep1 = () => {
+    if (isInfoOnly) {
+      setErrors([]);
+      setShowLearnMore(true);
+      return;
+    }
+
+    const nextErrors: FieldError[] = [];
+    if (services.length === 0) {
+      nextErrors.push({
+        fieldId: "service0",
+        message: "Choose what you need help with, or select “Not sure yet”.",
+      });
+    }
+    if (!trade) {
+      nextErrors.push({
+        fieldId: "calltrade",
+        message: "Choose your business type, or select “Other”.",
+      });
+    }
+    if (!purpose) {
+      nextErrors.push({
+        fieldId: "purpose",
+        message: "Choose what brings you here.",
+      });
+    }
+    if (isHiringOrQuote && !timeframe) {
+      nextErrors.push({
+        fieldId: "scope",
+        message: "Choose when you would like to start.",
+      });
+    }
+
+    if (nextErrors.length > 0) {
+      setErrors(nextErrors);
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.focus();
+      });
+      return;
+    }
+
+    setErrors([]);
+    setShowLearnMore(false);
+    setStage("inputs");
+    setStep(2);
+    requestAnimationFrame(() => {
+      headingRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleBackToStep1 = () => {
+    setStep(1);
+    setStage("inputs");
+    setOtpInput("");
+    setSandboxOtpHint("");
+    setServerMessage("");
+    setErrors([]);
+    requestAnimationFrame(() => {
+      headingRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleRequestVerification = async () => {
+    const nextErrors: FieldError[] = [];
+    if (name.trim().length < 2) {
+      nextErrors.push({
+        fieldId: "callname",
+        message: "Enter your name (at least 2 characters).",
+      });
+    }
+    const cleanContact = contactValue.trim();
+    if (method === "email") {
+      if (!cleanContact || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanContact)) {
+        nextErrors.push({
+          fieldId: "callreply",
+          message: "Enter an email address like name@example.com.",
+        });
+      }
+    } else {
+      const digits = cleanContact.replace(/\D/g, "");
+      if (!cleanContact || digits.length < 10 || digits.length > 15) {
+        nextErrors.push({
+          fieldId: "callreply",
+          message: "Enter a phone number with area code, like 416-555-0125.",
+        });
+      }
+    }
+
+    if (nextErrors.length > 0) {
+      setErrors(nextErrors);
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.focus();
+      });
+      return;
+    }
+
+    setErrors([]);
+    setSubmitting(true);
+    setServerMessage("");
+    try {
+      const res = await fetch("/api/leads/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          services,
+          trade,
+          purpose,
+          timeframe,
+          sampleRef,
+          whatsappMode,
+          name: name.trim(),
+          contactType: method === "tel" ? "phone" : "email",
+          contactValue: cleanContact,
+          marketingConsent,
+          sourcePage: typeof window !== "undefined" ? window.location.pathname : sourcePage,
+          honeypot,
+          turnstileToken: IS_PREVIEW_ENV ? "sandbox-turnstile-pass" : "",
+        }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        referenceCode?: string;
+        state?: string;
+        sandboxOtpPreview?: string;
+        message?: string;
+      };
+
+      if (!res.ok || !data.success || !data.referenceCode) {
+        setErrors([
+          {
+            fieldId: "callreply",
+            message:
+              data.error ||
+              "Could not start verification right now. Please try again shortly.",
+          },
+        ]);
+        requestAnimationFrame(() => errorSummaryRef.current?.focus());
+        return;
+      }
+
+      setReferenceCode(data.referenceCode);
+      setSandboxOtpHint(data.sandboxOtpPreview || "");
+      setServerMessage(data.message || "");
+      setStage(data.state === "verified_pending_review" ? "pending" : "otp");
+      requestAnimationFrame(() => {
+        headingRef.current?.focus({ preventScroll: true });
+      });
+    } catch {
+      setErrors([
+        {
+          fieldId: "callreply",
+          message: "Could not reach the server. Please try again shortly.",
+        },
+      ]);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    const cleanCode = otpInput.trim();
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setErrors([
+        {
+          fieldId: "otpcode",
+          message: "Enter the 6-digit verification code.",
+        },
+      ]);
+      requestAnimationFrame(() => errorSummaryRef.current?.focus());
+      return;
+    }
+
+    setErrors([]);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/leads/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          referenceCode,
+          code: cleanCode,
+        }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        message?: string;
+      };
+
+      if (!res.ok || !data.success) {
+        setErrors([
+          {
+            fieldId: "otpcode",
+            message: data.error || "Verification code was not accepted. Please try again.",
+          },
+        ]);
+        requestAnimationFrame(() => errorSummaryRef.current?.focus());
+        return;
+      }
+
+      setServerMessage(data.message || "");
+      setStage("pending");
+      if (!leadTrackedRef.current) {
+        leadTrackedRef.current = true;
+        trackEvent("generate_lead", {
+          trade: trade || "other",
+          service: services[0] || "not_specified",
+          channel: whatsappMode ? "whatsapp_request" : "booking_request",
+        });
+      }
+      requestAnimationFrame(() => {
+        headingRef.current?.focus({ preventScroll: true });
+      });
+    } catch {
+      setErrors([
+        {
+          fieldId: "otpcode",
+          message: "Could not reach the server to verify your code. Please retry.",
+        },
+      ]);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const fillSampleData = () => {
+    setName("Demo visitor");
+    setContactValue(method === "email" ? "demo@example.com" : "+1 416-555-0125");
+    setErrors([]);
+  };
+
+  const purposeLabel =
+    PURPOSE_OPTIONS.find((p) => p.value === purpose)?.label || "";
+
+  const headingText =
+    step === 1
+      ? whatsappMode
+        ? "Chat on WhatsApp"
+        : "Book a free call"
+      : whatsappMode
+      ? "WhatsApp enquiry"
+      : "Contact details";
+
+  return (
+    <div
+      ref={formCardRef}
+      id="callform"
+      data-surface="light"
+      data-clarity-mask="true"
+      className="surface-card p-5 sm:p-7 text-ink"
+      onFocusCapture={(e) => {
+        const tag = (e.target as HTMLElement).tagName;
+        const type = (e.target as HTMLInputElement).type;
+        if (tag === "INPUT" && type !== "checkbox" && type !== "radio") {
+          setIsFormFocused(true);
+        }
+      }}
+      onBlurCapture={() => {
+        setIsFormFocused(false);
+      }}
+    >
+      {/* Hidden honeypot excluded from keyboard & screen readers */}
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor="company_website_hp">Leave blank</label>
+        <input
+          id="company_website_hp"
+          name="company_website_hp"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+        />
+      </div>
+
+      {/* Form header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-line">
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          id="callheading"
+          className="font-heading text-2xl font-bold text-ink tracking-[-0.03em] focus:outline-none"
+        >
+          {headingText}
+        </h3>
+        <span className="text-sm font-semibold text-muted" id="callprogress">
+          Step {step} of 2
+        </span>
+      </div>
+
+      {/* Accessible Error Summary (GOV.UK pattern) */}
+      {errors.length > 0 && (
+        <div
+          ref={errorSummaryRef}
+          role="alert"
+          tabIndex={-1}
+          className="mb-4 p-4 rounded-[10px] border-2 border-[var(--afb-error)] bg-band"
+        >
+          <p className="font-bold text-sm text-[var(--afb-error)] mb-2">
+            Please check the following before continuing:
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-sm">
+            {errors.map((err) => (
+              <li key={err.fieldId}>
+                <a
+                  href={`#${err.fieldId}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById(err.fieldId)?.focus();
+                  }}
+                  className="underline font-semibold text-[var(--afb-error)]"
+                >
+                  {err.message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {step === 1 ? (
+        <div className="space-y-4">
+          <fieldset
+            aria-invalid={Boolean(getErrorFor("service0"))}
+            aria-describedby={getErrorFor("service0") ? "err-service0" : undefined}
+          >
+            <legend className="text-base font-bold text-ink">
+              Which services do you need?
+            </legend>
+            <p className="text-sm text-muted mt-0.5">
+              Choose one or more. Faraz reviews requests before scheduling.
+            </p>
+            {getErrorFor("service0") && (
+              <p id="err-service0" className="text-sm font-semibold text-[var(--afb-error)] mt-1.5">
+                {getErrorFor("service0")}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 min-[356px]:grid-cols-2 gap-2.5 mt-3">
+              {SERVICE_OPTIONS.map((opt) => {
+                const checked = services.includes(opt.value);
+                const isLast = opt.id === "undecided";
+                return (
+                  <label
+                    key={opt.id}
+                    className={`relative flex cursor-pointer min-w-0 ${
+                      isLast ? "min-[356px]:col-span-2" : ""
+                    }`}
+                  >
+                    <input
+                      id={opt.id}
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleService(opt.value)}
+                      className="absolute top-3 right-3 w-[18px] h-[18px] accent-[#1B54D4] cursor-pointer z-10"
+                    />
+                    <span
+                      className={`flex-1 min-w-0 min-h-[46px] px-3 py-2.5 rounded-[11px] border transition-colors ${
+                        checked
+                          ? "bg-band border-cobalt text-cobalt shadow-[inset_0_0_0_1px_var(--afb-blue)]"
+                          : "border-control-border text-ink hover:border-cobalt"
+                      }`}
+                    >
+                      <strong className="block text-[15px] leading-snug pr-6">
+                        {opt.value}
+                      </strong>
+                      {opt.desc && (
+                        <small className="block text-xs text-muted mt-0.5 leading-snug">
+                          {opt.desc}
+                        </small>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {sampleRef && (
+            <div className="text-xs font-medium text-muted bg-band border border-line rounded-[9px] px-3 py-2 flex items-center justify-between gap-2">
+              <span>Sample noted: {sampleRef}</span>
+              <button
+                type="button"
+                onClick={() => setSampleRef("")}
+                className="underline text-cobalt font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="calltrade" className="block text-base font-bold text-ink mb-1">
+              What’s your business?
+            </label>
+            {getErrorFor("calltrade") && (
+              <p id="err-calltrade" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                {getErrorFor("calltrade")}
+              </p>
+            )}
+            <select
+              id="calltrade"
+              value={trade}
+              onChange={(e) => {
+                setTrade(e.target.value);
+                setErrors((prev) => prev.filter((x) => x.fieldId !== "calltrade"));
+              }}
+              aria-invalid={Boolean(getErrorFor("calltrade"))}
+              aria-describedby={getErrorFor("calltrade") ? "err-calltrade" : undefined}
+              className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+            >
+              <option value="">Choose a business type</option>
+              {BUSINESS_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="purpose" className="block text-base font-bold text-ink mb-1">
+              What brings you here?
+            </label>
+            {getErrorFor("purpose") && (
+              <p id="err-purpose" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                {getErrorFor("purpose")}
+              </p>
+            )}
+            <select
+              id="purpose"
+              value={purpose}
+              onChange={(e) => {
+                setPurpose(e.target.value);
+                setShowLearnMore(false);
+                setErrors((prev) => prev.filter((x) => x.fieldId !== "purpose" && x.fieldId !== "scope"));
+              }}
+              aria-invalid={Boolean(getErrorFor("purpose"))}
+              aria-describedby={getErrorFor("purpose") ? "err-purpose" : undefined}
+              className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+            >
+              <option value="">Choose one</option>
+              {PURPOSE_OPTIONS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {isHiringOrQuote && (
+            <div className="afb-swap">
+              <label htmlFor="scope" className="block text-base font-bold text-ink mb-1">
+                When would you like to start?
+              </label>
+              {getErrorFor("scope") && (
+                <p id="err-scope" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                  {getErrorFor("scope")}
+                </p>
+              )}
+              <select
+                id="scope"
+                value={timeframe}
+                onChange={(e) => {
+                  setTimeframe(e.target.value);
+                  setErrors((prev) => prev.filter((x) => x.fieldId !== "scope"));
+                }}
+                aria-invalid={Boolean(getErrorFor("scope"))}
+                aria-describedby={getErrorFor("scope") ? "err-scope" : undefined}
+                className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+              >
+                <option value="">Choose a timeframe</option>
+                {TIMEFRAME_OPTIONS.map((tf) => (
+                  <option key={tf} value={tf}>
+                    {tf}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted mt-1.5">
+                The discovery call is free. Project work is quoted separately in writing.
+              </p>
+            </div>
+          )}
+
+          {showLearnMore && isInfoOnly && (
+            <div
+              role="status"
+              className="p-4 rounded-[10px] bg-band border border-line text-sm text-ink space-y-2 afb-swap"
+            >
+              <p className="font-semibold">
+                No call requested. Browse the examples and answers below, or change your selection above anytime.
+              </p>
+              <div className="flex flex-wrap gap-4 pt-1">
+                <Link href="/#inbox" className="font-semibold text-cobalt underline underline-offset-4">
+                  AI examples
+                </Link>
+                <Link href="/video-editing" className="font-semibold text-cobalt underline underline-offset-4">
+                  Video samples
+                </Link>
+                <Link href="/#faq" className="font-semibold text-cobalt underline underline-offset-4">
+                  FAQs
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            id="nextstep"
+            onClick={handleContinueStep1}
+            className="btn-primary w-full"
+          >
+            <span>
+              {isInfoOnly ? "Show relevant information" : "Continue to contact details"}
+            </span>
+            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4 afb-swap">
+          {/* Editable Summary */}
+          <div className="p-4 rounded-[10px] bg-band border border-line">
+            <strong className="block text-base text-cobalt">
+              {services.join(" + ")}
+            </strong>
+            <p className="text-sm text-muted mt-0.5">
+              {[trade, purposeLabel, timeframe, sampleRef ? `Sample: ${sampleRef}` : ""]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <button
+              type="button"
+              id="backstep"
+              onClick={handleBackToStep1}
+              className="mt-1 inline-flex items-center min-h-[44px] text-sm font-semibold text-cobalt underline underline-offset-4 cursor-pointer"
+            >
+              Edit services or business
+            </button>
+          </div>
+
+          {stage === "inputs" && (
+            <div className="space-y-4">
+              {IS_PREVIEW_ENV && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted bg-band border border-line rounded-[8px] px-3 py-2">
+                  <span>Sandbox preview mode — isolated storage, no real emails/SMS sent.</span>
+                  <button
+                    type="button"
+                    onClick={fillSampleData}
+                    className="text-cobalt font-semibold underline underline-offset-2 cursor-pointer"
+                  >
+                    Fill demo details
+                  </button>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="callname" className="block text-base font-bold text-ink mb-1">
+                  Your name
+                </label>
+                {getErrorFor("callname") && (
+                  <p id="err-callname" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                    {getErrorFor("callname")}
+                  </p>
+                )}
+                <input
+                  id="callname"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setErrors((prev) => prev.filter((x) => x.fieldId !== "callname"));
+                  }}
+                  aria-invalid={Boolean(getErrorFor("callname"))}
+                  aria-describedby={getErrorFor("callname") ? "err-callname" : undefined}
+                  placeholder="Demo visitor"
+                  className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+                />
+              </div>
+
+              <fieldset>
+                <legend className="text-base font-bold text-ink mb-1">
+                  How should I reach you?
+                </legend>
+                <div className="flex flex-wrap gap-5">
+                  <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer text-sm font-semibold text-ink">
+                    <input
+                      type="radio"
+                      name="contact_method"
+                      value="email"
+                      checked={method === "email"}
+                      onChange={() => {
+                        setMethod("email");
+                        setContactValue("");
+                        setErrors((prev) => prev.filter((x) => x.fieldId !== "callreply"));
+                      }}
+                      className="w-[18px] h-[18px] accent-[#1B54D4]"
+                    />
+                    <span>Email</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer text-sm font-semibold text-ink">
+                    <input
+                      type="radio"
+                      name="contact_method"
+                      value="tel"
+                      checked={method === "tel"}
+                      onChange={() => {
+                        setMethod("tel");
+                        setContactValue("");
+                        setErrors((prev) => prev.filter((x) => x.fieldId !== "callreply"));
+                      }}
+                      className="w-[18px] h-[18px] accent-[#1B54D4]"
+                    />
+                    <span>Phone</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div>
+                <label htmlFor="callreply" className="block text-base font-bold text-ink mb-1">
+                  {method === "email" ? "Email address" : "Phone number"}
+                </label>
+                {getErrorFor("callreply") && (
+                  <p id="err-callreply" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                    {getErrorFor("callreply")}
+                  </p>
+                )}
+                <input
+                  id="callreply"
+                  type={method}
+                  inputMode={method === "email" ? "email" : "tel"}
+                  autoComplete={method === "email" ? "email" : "tel"}
+                  value={contactValue}
+                  onChange={(e) => {
+                    setContactValue(e.target.value);
+                    setErrors((prev) => prev.filter((x) => x.fieldId !== "callreply"));
+                  }}
+                  aria-invalid={Boolean(getErrorFor("callreply"))}
+                  aria-describedby={getErrorFor("callreply") ? "err-callreply" : undefined}
+                  placeholder={method === "email" ? "name@example.com" : "416-555-0125"}
+                  className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+                />
+              </div>
+
+              {/* Separate unchecked marketing consent + privacy link */}
+              <div className="pt-1 space-y-2">
+                <label className="flex items-start gap-2.5 cursor-pointer text-sm text-muted">
+                  <input
+                    type="checkbox"
+                    checked={marketingConsent}
+                    onChange={(e) => setMarketingConsent(e.target.checked)}
+                    className="mt-1 w-4 h-4 shrink-0 accent-[#1B54D4]"
+                  />
+                  <span>
+                    Optional: send occasional practical guides and website tips. You can unsubscribe anytime.
+                  </span>
+                </label>
+                <p className="text-xs text-muted">
+                  Faraz reviews requests before inviting you to book. No call is scheduled yet. Read our{" "}
+                  <Link href="/privacy" className="text-cobalt underline underline-offset-2 font-semibold">
+                    Privacy policy
+                  </Link>
+                  .
+                </p>
+              </div>
+
+              <button
+                type="button"
+                id="verifyRequestAction"
+                disabled={submitting}
+                onClick={handleRequestVerification}
+                className="btn-primary w-full disabled:opacity-60"
+              >
+                {submitting
+                  ? "Sending verification code..."
+                  : method === "email"
+                  ? "Send email verification code"
+                  : "Send SMS verification code"}
+              </button>
+            </div>
+          )}
+
+          {stage === "otp" && (
+            <div className="space-y-4" aria-live="polite">
+              <div className="p-4 rounded-[10px] bg-band border border-line text-sm text-ink space-y-1.5">
+                <p className="font-bold text-cobalt">
+                  Confirm your {method === "tel" ? "phone number" : "email"} · Ref {referenceCode}
+                </p>
+                <p>
+                  {serverMessage ||
+                    `Enter the 6-digit single-use code sent to ${contactValue}. Codes expire after 10 minutes.`}
+                </p>
+                {IS_PREVIEW_ENV && sandboxOtpHint && (
+                  <p className="text-xs font-mono text-cobalt pt-1">
+                    Sandbox test code (preview only): <strong>{sandboxOtpHint}</strong>
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="otpcode" className="block text-base font-bold text-ink mb-1">
+                  6-digit verification code
+                </label>
+                {getErrorFor("otpcode") && (
+                  <p id="err-otpcode" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                    {getErrorFor("otpcode")}
+                  </p>
+                )}
+                <input
+                  id="otpcode"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={otpInput}
+                  onChange={(e) => {
+                    setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6));
+                    setErrors((prev) => prev.filter((x) => x.fieldId !== "otpcode"));
+                  }}
+                  placeholder="123456"
+                  className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base font-mono tracking-[0.25em]"
+                />
+              </div>
+
+              <button
+                type="button"
+                id="confirmOtpAction"
+                disabled={submitting}
+                onClick={handleVerifyCode}
+                className="btn-primary w-full disabled:opacity-60"
+              >
+                {submitting ? "Verifying..." : "Verify & submit for Faraz’s review"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStage("inputs");
+                  setOtpInput("");
+                  setErrors([]);
+                }}
+                className="btn-secondary w-full !min-h-[44px] !text-sm"
+              >
+                Edit contact details
+              </button>
+            </div>
+          )}
+
+          {stage === "pending" && (
+            <div className="space-y-4" aria-live="polite">
+              <div className="p-4 rounded-[10px] bg-band border border-cobalt/30 text-sm text-ink space-y-2">
+                <p className="font-bold text-cobalt">
+                  Verified &amp; queued for owner review · Ref {referenceCode}
+                </p>
+                <p>
+                  {serverMessage ||
+                    "Your contact is verified and saved in Faraz’s private review queue. No call is scheduled yet — Faraz will review your project details and send a personal reply or one-time booking link."}
+                </p>
+                <p className="text-xs text-muted">
+                  Reference: {referenceCode} · Services: {services.join(" + ")} · Trade: {trade}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleBackToStep1}
+                className="btn-secondary w-full !min-h-[44px] !text-sm"
+              >
+                Start another enquiry
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
