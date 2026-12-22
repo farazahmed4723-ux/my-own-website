@@ -44,6 +44,7 @@ const nextConfig = {
       "font-src 'self' data:",
       "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://challenges.cloudflare.com",
       "frame-src 'self' https://challenges.cloudflare.com https://cal.com https://app.cal.com https://calendly.com",
+      "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

@@ -17,7 +17,7 @@ import {
   QualifiedLeadRecord,
   saveLeadRecord,
   SERVER_MARKETING_CONSENT_WORDING,
-  verifyTurnstileStrict,
+  verifyHumanVerificationStrict,
 } from "@/lib/lead-gate";
 import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
@@ -62,15 +62,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const turnstile = await verifyTurnstileStrict(
-      String(body.turnstileToken || ""),
-      initialRate.ip,
-      "lead_request"
-    );
-    if (!turnstile.ok) {
+    const humanCheck = await verifyHumanVerificationStrict({
+      turnstileToken: String(body.turnstileToken || ""),
+      challengeToken: String(body.challengeToken || ""),
+      challengeAnswer: String(body.challengeAnswer || ""),
+      ip: initialRate.ip,
+      expectedAction: "lead_request",
+    });
+    if (!humanCheck.ok) {
       return NextResponse.json(
-        { success: false, error: turnstile.error },
-        { status: turnstile.status, headers: PRIVATE_NO_STORE_HEADERS }
+        {
+          success: false,
+          fieldId: "human-verification",
+          error: humanCheck.error,
+        },
+        { status: humanCheck.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
 
@@ -125,7 +131,7 @@ export async function POST(request: Request) {
     const name = String(body.name || "").trim();
     if (name.length < 2 || name.length > 100) {
       return NextResponse.json(
-        { success: false, error: "Enter your name (2–100 characters)." },
+        { success: false, fieldId: "callname", error: "Enter your name (2–100 characters)." },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
@@ -134,7 +140,7 @@ export async function POST(request: Request) {
     const contactCheck = normalizeContact(contactType, String(body.contactValue || ""));
     if (!contactCheck.ok) {
       return NextResponse.json(
-        { success: false, error: contactCheck.error },
+        { success: false, fieldId: "callreply", error: contactCheck.error },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
@@ -249,6 +255,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
+          fieldId: "verifyRequestAction",
           error:
             persisted.error ||
             "We could not safely record your request right now. Please try again shortly.",
@@ -273,6 +280,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
+          fieldId: "verifyRequestAction",
           error:
             dispatch.error ||
             "Could not send your verification code right now. Please try again or use email.",

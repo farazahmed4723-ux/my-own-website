@@ -154,6 +154,216 @@ export function normalizeContact(
   return { ok: true, normalized };
 }
 
+const CHALLENGE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const CHALLENGE_MIN_DWELL_MS = 1200; // Basic bot-speed guard (1.2s)
+const USED_CHALLENGE_NONCES = new Map<string, number>();
+
+function getChallengeSigningSecret(): string {
+  const base = (
+    process.env.LEAD_TOKEN_PEPPER ||
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.ADMIN_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.VERCEL_PROJECT_ID ||
+    process.env.EMAIL_TO ||
+    "afb-server-challenge-secret"
+  ).trim();
+  return crypto
+    .createHash("sha256")
+    .update(`aibyfaraz-human-challenge-v1:${base}`, "utf8")
+    .digest("hex");
+}
+
+function pruneUsedChallengeNonces() {
+  const now = Date.now();
+  USED_CHALLENGE_NONCES.forEach((exp, nonce) => {
+    if (exp <= now) USED_CHALLENGE_NONCES.delete(nonce);
+  });
+}
+
+export function isTurnstileConfigured(): boolean {
+  return Boolean(
+    (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim() &&
+      (process.env.TURNSTILE_SECRET_KEY || "").trim()
+  );
+}
+
+export interface SignedHumanChallengeResponse {
+  mode: "turnstile" | "signed_challenge";
+  siteKey?: string;
+  challengeToken?: string;
+  prompt?: string;
+  expiresAt?: string;
+}
+
+/**
+ * Issues a server-side human verification configuration:
+ * - Primary: Cloudflare Turnstile when both NEXT_PUBLIC_TURNSTILE_SITE_KEY & TURNSTILE_SECRET_KEY are set.
+ * - Built-in spam protection: HMAC-SHA256 server-signed, time-bounded, single-use human challenge
+ *   when Turnstile keys are not configured yet (works across iPhone Safari, Android, and desktop).
+ */
+export function createHumanVerificationChallenge(): SignedHumanChallengeResponse {
+  if (isTurnstileConfigured()) {
+    return {
+      mode: "turnstile",
+      siteKey: (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim(),
+    };
+  }
+
+  const a = crypto.randomInt(2, 10);
+  const b = crypto.randomInt(1, 9);
+  const now = Date.now();
+  const exp = now + CHALLENGE_TTL_MS;
+  const nonce = crypto.randomBytes(10).toString("hex");
+  const payloadObj = { nonce, a, b, iat: now, exp };
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj), "utf8").toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getChallengeSigningSecret())
+    .update(payloadB64, "utf8")
+    .digest("base64url");
+
+  return {
+    mode: "signed_challenge",
+    challengeToken: `${payloadB64}.${sig}`,
+    prompt: `What is ${a} + ${b}?`,
+    expiresAt: new Date(exp).toISOString(),
+  };
+}
+
+export function verifySignedHumanChallenge(
+  challengeToken: string,
+  challengeAnswer: string
+): { ok: boolean; status: number; error?: string } {
+  const cleanTok = String(challengeToken || "").trim();
+  const cleanAns = String(challengeAnswer || "").trim();
+
+  if (!cleanTok || !cleanTok.includes(".")) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Please complete the human verification check above before continuing.",
+    };
+  }
+  if (!/^\d{1,3}$/.test(cleanAns)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Enter the number to complete the human verification check.",
+    };
+  }
+
+  const [payloadB64, sig] = cleanTok.split(".");
+  if (!payloadB64 || !sig) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Human verification expired. Please refresh and try again.",
+    };
+  }
+
+  const expectedSig = crypto
+    .createHmac("sha256", getChallengeSigningSecret())
+    .update(payloadB64, "utf8")
+    .digest("base64url");
+
+  if (!safeEqualHex(sig, expectedSig)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Human verification token was invalid. Please tap New question and try again.",
+    };
+  }
+
+  let parsed: { nonce: string; a: number; b: number; iat: number; exp: number };
+  try {
+    parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+  } catch {
+    return {
+      ok: false,
+      status: 400,
+      error: "Human verification token could not be read. Please refresh and try again.",
+    };
+  }
+
+  const now = Date.now();
+  if (!parsed || typeof parsed.exp !== "number" || now > parsed.exp) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Human verification expired. Please solve the new question to continue.",
+    };
+  }
+
+  if (typeof parsed.iat === "number" && now - parsed.iat < CHALLENGE_MIN_DWELL_MS) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Please pause a moment and confirm the human verification check.",
+    };
+  }
+
+  pruneUsedChallengeNonces();
+  if (USED_CHALLENGE_NONCES.has(parsed.nonce)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "That verification check was already used. Please solve the fresh question.",
+    };
+  }
+
+  const expectedAnswer = parsed.a + parsed.b;
+  if (Number(cleanAns) !== expectedAnswer) {
+    return {
+      ok: false,
+      status: 400,
+      error: "That answer did not match. Please try the human verification check again.",
+    };
+  }
+
+  USED_CHALLENGE_NONCES.set(parsed.nonce, parsed.exp);
+  return { ok: true, status: 200 };
+}
+
+/**
+ * Strict server-side human verification (Cloudflare Turnstile when configured,
+ * otherwise server-signed interactive human challenge — ZERO silent bypass).
+ */
+export async function verifyHumanVerificationStrict(params: {
+  turnstileToken?: string;
+  challengeToken?: string;
+  challengeAnswer?: string;
+  ip: string;
+  expectedAction: string;
+}): Promise<{ ok: boolean; status: number; error?: string; mode: "turnstile" | "signed_challenge" | "sandbox" }> {
+  const cleanTurnstile = String(params.turnstileToken || "").trim();
+
+  // Explicit preview sandbox test token (only in IS_PREVIEW_ENV when Turnstile is unconfigured)
+  if (IS_PREVIEW_ENV && !isTurnstileConfigured() && cleanTurnstile === "sandbox-turnstile-pass") {
+    return { ok: true, status: 200, mode: "sandbox" };
+  }
+
+  if (isTurnstileConfigured()) {
+    const t = await verifyTurnstileStrict(cleanTurnstile, params.ip, params.expectedAction);
+    return {
+      ok: t.ok,
+      status: t.status,
+      error: t.error,
+      mode: t.mode === "sandbox" ? "sandbox" : "turnstile",
+    };
+  }
+
+  const c = verifySignedHumanChallenge(
+    String(params.challengeToken || ""),
+    String(params.challengeAnswer || "")
+  );
+  return {
+    ok: c.ok,
+    status: c.status,
+    error: c.error,
+    mode: "signed_challenge",
+  };
+}
+
 /**
  * Strict server-side Turnstile verification.
  * - ZERO client turnstileFallback bypass.

@@ -6,6 +6,9 @@ import { ArrowRight } from "lucide-react";
 import { useTrade } from "@/context/TradeContext";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
+import HumanVerificationWidget, {
+  type HumanVerificationValue,
+} from "@/components/HumanVerificationWidget";
 
 const SERVICE_OPTIONS = [
   { id: "service0", value: "AI Agents", desc: "Email replies & inbox tasks" },
@@ -129,6 +132,14 @@ export default function BookingForm({
   const [contactValue, setContactValue] = useState<string>("");
   const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
   const [honeypot, setHoneypot] = useState<string>("");
+  const [humanVerification, setHumanVerification] = useState<HumanVerificationValue>({
+    mode: "loading",
+    ready: false,
+    turnstileToken: "",
+    challengeToken: "",
+    challengeAnswer: "",
+  });
+  const [verificationResetTick, setVerificationResetTick] = useState<number>(0);
 
   // Real server-backed verification & pending-review state machine (NO client self-approval)
   const [stage, setStage] = useState<"inputs" | "otp" | "pending">("inputs");
@@ -317,6 +328,22 @@ export default function BookingForm({
       return;
     }
 
+    if (!humanVerification.ready) {
+      setErrors([
+        {
+          fieldId: "human-verification",
+          message:
+            humanVerification.mode === "turnstile"
+              ? "Please complete the human verification check below before continuing."
+              : "Please solve the quick human verification check below before continuing.",
+        },
+      ]);
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.focus();
+      });
+      return;
+    }
+
     setErrors([]);
     setSubmitting(true);
     setServerMessage("");
@@ -337,11 +364,14 @@ export default function BookingForm({
           marketingConsent,
           sourcePage: typeof window !== "undefined" ? window.location.pathname : sourcePage,
           honeypot,
-          turnstileToken: IS_PREVIEW_ENV ? "sandbox-turnstile-pass" : "",
+          turnstileToken: humanVerification.turnstileToken,
+          challengeToken: humanVerification.challengeToken,
+          challengeAnswer: humanVerification.challengeAnswer,
         }),
       });
       const data = (await res.json()) as {
         success?: boolean;
+        fieldId?: string;
         error?: string;
         referenceCode?: string;
         state?: string;
@@ -350,14 +380,23 @@ export default function BookingForm({
       };
 
       if (!res.ok || !data.success || !data.referenceCode) {
+        const targetField =
+          data.fieldId &&
+          ["callname", "callreply", "human-verification", "verifyRequestAction"].includes(
+            data.fieldId
+          )
+            ? data.fieldId
+            : "verifyRequestAction";
         setErrors([
           {
-            fieldId: "callreply",
+            fieldId: targetField,
             message:
               data.error ||
               "Could not start verification right now. Please try again shortly.",
           },
         ]);
+        // Refresh single-use human verification challenge after failed attempt
+        setVerificationResetTick((n) => n + 1);
         requestAnimationFrame(() => errorSummaryRef.current?.focus());
         return;
       }
@@ -372,10 +411,11 @@ export default function BookingForm({
     } catch {
       setErrors([
         {
-          fieldId: "callreply",
+          fieldId: "verifyRequestAction",
           message: "Could not reach the server. Please try again shortly.",
         },
       ]);
+      setVerificationResetTick((n) => n + 1);
     } finally {
       setSubmitting(false);
     }
@@ -816,7 +856,12 @@ export default function BookingForm({
                       onChange={() => {
                         setMethod("email");
                         setContactValue("");
-                        setErrors((prev) => prev.filter((x) => x.fieldId !== "callreply"));
+                        setErrors((prev) =>
+                          prev.filter(
+                            (x) =>
+                              x.fieldId !== "callreply" && x.fieldId !== "verifyRequestAction"
+                          )
+                        );
                       }}
                       className="w-[18px] h-[18px] accent-[#1B54D4]"
                     />
@@ -831,7 +876,12 @@ export default function BookingForm({
                       onChange={() => {
                         setMethod("tel");
                         setContactValue("");
-                        setErrors((prev) => prev.filter((x) => x.fieldId !== "callreply"));
+                        setErrors((prev) =>
+                          prev.filter(
+                            (x) =>
+                              x.fieldId !== "callreply" && x.fieldId !== "verifyRequestAction"
+                          )
+                        );
                       }}
                       className="w-[18px] h-[18px] accent-[#1B54D4]"
                     />
@@ -887,6 +937,31 @@ export default function BookingForm({
                   .
                 </p>
               </div>
+
+              {/* Human verification widget directly above the Send verification code button */}
+              <HumanVerificationWidget
+                resetSignal={verificationResetTick}
+                errorMessage={getErrorFor("human-verification")}
+                onChange={setHumanVerification}
+                onClearError={() =>
+                  setErrors((prev) =>
+                    prev.filter(
+                      (x) =>
+                        x.fieldId !== "human-verification" && x.fieldId !== "verifyRequestAction"
+                    )
+                  )
+                }
+              />
+
+              {getErrorFor("verifyRequestAction") && (
+                <p
+                  id="err-verifyRequestAction"
+                  role="alert"
+                  className="text-sm font-semibold text-[var(--afb-error)] bg-band border border-[var(--afb-error)]/40 rounded-[9px] px-3.5 py-2.5"
+                >
+                  {getErrorFor("verifyRequestAction")}
+                </p>
+              )}
 
               <button
                 type="button"
