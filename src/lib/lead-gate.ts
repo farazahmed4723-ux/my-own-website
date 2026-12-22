@@ -502,9 +502,9 @@ export async function saveLeadRecord(
             phone: record.contactType === "phone" ? record.normalizedContact : null,
             service: `${record.trade} — ${record.services.join(" + ")}`,
             description: `State: ${record.state} | Purpose: ${record.purpose} | Timeframe: ${record.timeframe}`,
-            budget: "Quoted in writing",
+            budget: record.salesProfile?.budget || "Quoted in writing",
             source: record.mode,
-            status: record.state,
+            status: "new",
             metadata: {
               referenceCode: record.referenceCode,
               idempotencyKey: record.idempotencyKey,
