@@ -404,6 +404,14 @@ export default function BookingForm({
       setReferenceCode(data.referenceCode);
       setSandboxOtpHint(data.sandboxOtpPreview || "");
       setServerMessage(data.message || "");
+      if (data.state === "verified_pending_review" && !leadTrackedRef.current) {
+        leadTrackedRef.current = true;
+        trackEvent("generate_lead", {
+          trade: trade || "other",
+          service: services[0] || "not_specified",
+          channel: whatsappMode ? "whatsapp_request" : "booking_request",
+        });
+      }
       setStage(data.state === "verified_pending_review" ? "pending" : "otp");
       requestAnimationFrame(() => {
         headingRef.current?.focus({ preventScroll: true });

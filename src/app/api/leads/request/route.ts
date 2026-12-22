@@ -12,7 +12,9 @@ import {
   generateOtpCode,
   getRateLimitContext,
   hashSecretToken,
+  isOtpProviderConfigured,
   normalizeContact,
+  notifyOwnerAfterPersistence,
   OTP_TTL_MS,
   QualifiedLeadRecord,
   saveLeadRecord,
@@ -264,9 +266,43 @@ export async function POST(request: Request) {
       );
     }
 
-    // 7. Dispatch verification OTP via approved vendor (or explicit sandbox adapter)
+    // 7. Dispatch verification OTP when an Email/SMS OTP provider is configured;
+    // otherwise queue the human-verified, durably saved lead directly for Owner Review (NO auto-booking).
     const simulateVendorFail =
       IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-otp-provider-fail") === "true";
+
+    if (!isOtpProviderConfigured(contactType) && !simulateVendorFail) {
+      record.state = "verified_pending_review";
+      record.otpHash = null;
+      record.otpExpiresAt = null;
+      record.otpUsedAt = nowIso;
+      record.auditLog.push({
+        at: nowIso,
+        event: "queued_after_human_verification",
+        actor: "system",
+        detail: `OTP provider not configured for ${contactType}; queued for owner review`,
+      });
+      await saveLeadRecord(record);
+      const notifStatus = await notifyOwnerAfterPersistence(record);
+      record.notificationStatus = notifStatus;
+      record.updatedAt = new Date().toISOString();
+      await saveLeadRecord(record);
+
+      return NextResponse.json(
+        {
+          success: true,
+          referenceCode,
+          state: "verified_pending_review",
+          contactType,
+          storageMode: persisted.storageMode,
+          verificationMode: "owner_review_queue",
+          message:
+            "Human verification passed and your request is saved in Faraz's private review queue. Faraz will review your project details and follow up directly — no call is scheduled yet.",
+        },
+        { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
     const dispatch = await dispatchVerificationChallenge({
       contactType,
       normalizedContact: contactCheck.normalized,

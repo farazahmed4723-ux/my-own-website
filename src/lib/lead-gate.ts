@@ -496,6 +496,7 @@ export async function saveLeadRecord(
         [
           {
             id: record.id,
+            reference_code: record.referenceCode,
             name: record.name,
             email: record.contactType === "email" ? record.normalizedContact : "phone-verified@lead.local",
             phone: record.contactType === "phone" ? record.normalizedContact : null,
@@ -629,6 +630,21 @@ export async function listAllLeadRecords(): Promise<QualifiedLeadRecord[]> {
     return readSandboxStore();
   }
   return [];
+}
+
+export function isOtpProviderConfigured(contactType: "email" | "phone"): boolean {
+  if (IS_PREVIEW_ENV) return true;
+  if (contactType === "email") {
+    return Boolean(
+      (process.env.EMAIL_API_KEY || process.env.RESEND_API_KEY || "").trim() &&
+        (process.env.EMAIL_FROM || "").trim()
+    );
+  }
+  return Boolean(
+    (process.env.TWILIO_ACCOUNT_SID || "").trim() &&
+      (process.env.TWILIO_AUTH_TOKEN || "").trim() &&
+      (process.env.TWILIO_FROM_NUMBER || "").trim()
+  );
 }
 
 /**
