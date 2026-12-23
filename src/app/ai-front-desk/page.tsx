@@ -15,9 +15,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "AI Front Desk & Missed Call Text Back Toronto",
+  title: "AI Front Desk & Missed-Call Text-Back Toronto",
   description:
-    "Help your business respond to missed calls, answer website enquiries and capture after-hours leads with an AI Front Desk built for GTA businesses.",
+    "Missed-call SMS text-back, 24/7 AI website chat, and post-job Google review request workflows for GTA trades and limo companies (text and web chat, not live voice). Book a free call.",
   path: "/ai-front-desk",
 });
 

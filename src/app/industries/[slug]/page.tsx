@@ -58,13 +58,7 @@ export default function IndustryDetailPage({ params }: IndustryPageProps) {
     provider: { "@id": `${SITE_URL}/#business` },
     areaServed: [
       { "@type": "City", name: "Toronto" },
-      { "@type": "City", name: "Etobicoke" },
       { "@type": "City", name: "Mississauga" },
-      { "@type": "City", name: "Brampton" },
-      { "@type": "City", name: "Vaughan" },
-      { "@type": "City", name: "Markham" },
-      { "@type": "City", name: "Richmond Hill" },
-      { "@type": "City", name: "Oakville" },
       { "@type": "AdministrativeArea", name: "Greater Toronto Area" },
       { "@type": "Country", name: "Canada" },
     ],
@@ -249,20 +243,12 @@ export default function IndustryDetailPage({ params }: IndustryPageProps) {
               Free discovery call. Clear written quote and timeline. No obligation.
             </p>
             <div className="flex flex-wrap gap-4 pt-2 text-sm">
-              <Link href={`/ai-front-desk?trade=${encodeURIComponent(industry.tradeId)}`} className="text-white/85 underline underline-offset-4 hover:text-gold">
-                AI Front Desk
+              <Link href="/ai-front-desk" className="text-white/85 underline underline-offset-4 hover:text-gold">
+                AI Front Desk hub
               </Link>
-              <Link href="/services/website-development" className="text-white/85 underline underline-offset-4 hover:text-gold">
-                Website development
+              <Link href={industry.relatedService.href} className="text-white/85 underline underline-offset-4 hover:text-gold">
+                {industry.relatedService.label}
               </Link>
-              <Link href="/services/ai-automation" className="text-white/85 underline underline-offset-4 hover:text-gold">
-                AI automation
-              </Link>
-              {industry.proofLink && (
-                <Link href={industry.proofLink.href} className="text-white/85 underline underline-offset-4 hover:text-gold">
-                  {industry.proofLink.label}
-                </Link>
-              )}
               <Link href={industry.relatedGuide.href} className="text-white/85 underline underline-offset-4 hover:text-gold">
                 Guide: {industry.relatedGuide.label}
               </Link>
