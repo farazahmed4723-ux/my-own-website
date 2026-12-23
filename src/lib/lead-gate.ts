@@ -28,6 +28,7 @@ export const ALLOWED_TRADES = [
   "Roofing",
   "Electrical",
   "Limo & Chauffeur",
+  "Trucking & Logistics",
   "Dental & Clinics",
   "Landscaping",
   "Restaurants",

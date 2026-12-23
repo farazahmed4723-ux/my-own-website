@@ -11,6 +11,16 @@ export interface GuideSection {
   table?: GuideTable;
 }
 
+export interface GuideFaq {
+  question: string;
+  answer: string;
+}
+
+export interface GuideReference {
+  label: string;
+  url: string;
+}
+
 export interface GuideArticle {
   slug: string;
   title: string;
@@ -21,11 +31,15 @@ export interface GuideArticle {
   updatedDate: string;
   readTime: string;
   category: string;
+  authorLabel?: string;
   answerFirst: string;
   sections: GuideSection[];
   checklistHeading: string;
   checklistItems: string[];
+  faqs?: GuideFaq[];
+  references?: GuideReference[];
   relatedService: { label: string; href: string };
+  relatedIndustry: { label: string; href: string };
   relatedCaseStudy: { label: string; href: string };
 }
 
@@ -119,6 +133,10 @@ export const PUBLISHED_GUIDES: GuideArticle[] = [
     relatedService: {
       label: "Website development in Toronto",
       href: "/services/website-development",
+    },
+    relatedIndustry: {
+      label: "Trucking & commercial fleet websites",
+      href: "/industries/trucking",
     },
     relatedCaseStudy: {
       label: "Royal Twelve Limo case study",
@@ -225,22 +243,244 @@ export const PUBLISHED_GUIDES: GuideArticle[] = [
       label: "AI Front Desk details & 60-day guarantee",
       href: "/ai-front-desk",
     },
+    relatedIndustry: {
+      label: "AI receptionist for HVAC companies",
+      href: "/industries/hvac",
+    },
     relatedCaseStudy: {
       label: "Tabreed HVAC platform case study",
       href: "/portfolio/tabreed-riyadh",
     },
   },
-];
-
-export const UPCOMING_GUIDE_TOPICS = [
-  "What is missed-call text-back and why GTA contractors use it",
-  "After-hours calls for plumbers and HVAC companies",
-  "How limo companies get more quote requests from their website",
-  "How to ask for Google reviews the right way (within policy)",
-  "How much does an AI chatbot cost for a small business?",
-  "Your website gets visits but no calls — 7 reasons",
-  "Missed calls and new patients for dental clinics",
-  "Website + AI Front Desk for roofing companies",
+  {
+    slug: "what-is-missed-call-text-back",
+    title: "What Is Missed-Call Text-Back and How Does It Work?",
+    seoTitle: "What Is Missed-Call Text-Back & How It Works",
+    seoDescription:
+      "Plain-English guide to missed-call text-back for Toronto and GTA small businesses: how instant SMS follow-up works, what it cannot replace, and setup essentials.",
+    keywords: [
+      "missed call text back service",
+      "what is missed call text back",
+      "automated missed call response Toronto",
+    ],
+    publishedDate: "2026-12-23",
+    updatedDate: "2026-12-23",
+    readTime: "5 min read",
+    category: "AI Front Desk",
+    authorLabel: "AI by Faraz Editorial Guide · Pending owner review",
+    answerFirst:
+      "Missed-call text-back is an automated SMS workflow that sends a short, helpful text message from your business phone number within seconds whenever an incoming call goes unanswered. Instead of forcing a busy caller to leave a voicemail — or dial the next business on Google — it opens a two-way text thread that captures their name, location, and what they need so you can follow up with full context.",
+    sections: [
+      {
+        heading: "Why missed calls rarely turn into voicemails anymore",
+        paragraphs: [
+          "Most GTA homeowners, shippers, and travellers searching on a phone have three or four Google listings open at once. When a call rings out while you are on a job site, driving a client, or meeting another customer, most callers do not want to recite their address into voicemail and hope for a callback hours later.",
+          "An immediate text from the same number they just dialled keeps the conversation alive without interrupting the work in front of you. Callers are far more willing to reply with a quick sentence by SMS than to wait on hold or leave a detailed voice recording.",
+        ],
+      },
+      {
+        heading: "How missed-call text-back works step by step",
+        paragraphs: [
+          "A well-configured setup runs cleanly alongside your existing business phone number and requires zero app downloads for the caller:",
+        ],
+        table: {
+          caption: "Four steps in a missed-call text-back workflow",
+          headers: ["Step", "What happens", "Who stays in control"],
+          rows: [
+            [
+              "1. Missed call detected",
+              "Your line rings unanswered or goes to voicemail after your set number of rings.",
+              "You still answer calls live whenever you are free.",
+            ],
+            [
+              "2. Instant SMS sent",
+              "Within seconds, a calm text goes out from your business number acknowledging the missed call and asking how to help.",
+              "Wording is written and approved by you in advance.",
+            ],
+            [
+              "3. Two-way qualification",
+              "If the caller replies, a brief follow-up gathers essentials (service needed, GTA city or postal area, preferred callback time).",
+              "The assistant identifies itself honestly and never guesses prices.",
+            ],
+            [
+              "4. Durable log & owner alert",
+              "The enquiry is saved first to your sheet or CRM, then sent to you as a concise summary.",
+              "You decide when to call back, quote, or confirm an appointment.",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "What missed-call text-back does — and what it does not do",
+        paragraphs: [
+          "It is important to separate automated SMS text-back and website chat from live AI voice answering. Missed-call text-back does not hold a spoken phone conversation with callers; it responds by text message after a call is missed, and pairs naturally with 24/7 website chat.",
+          "Because SMS cannot handle active safety emergencies on its own, any urgent hazard wording (such as gas smells, electrical sparks, or medical emergencies) should instruct the caller to contact emergency services immediately and flag the owner right away.",
+        ],
+      },
+      {
+        heading: "Canadian privacy, CASL, and honesty essentials",
+        paragraphs: [
+          "For Canadian small businesses, automated text-back should stick strictly to responding to the customer's direct inbound enquiry rather than adding callers to promotional SMS blasts without express consent. Keep messages plain, identify automated replies honestly, and honour STOP/opt-out replies automatically.",
+        ],
+      },
+    ],
+    checklistHeading: "Checklist before turning on missed-call text-back",
+    checklistItems: [
+      "Confirm whether your current business phone provider supports SMS routing or call-status triggers.",
+      "Approve short, natural message wording that sounds like your business — not a generic marketing script.",
+      "Set clear guardrails so the assistant never quotes unapproved prices or confirms booked slots automatically.",
+      "Ensure every reply logs to a durable sheet or CRM before owner alerts go out.",
+      "Configure separate rules for emergency keywords and automatic opt-out handling.",
+    ],
+    faqs: [
+      {
+        question: "Do I need a brand-new phone number to use missed-call text-back?",
+        answer:
+          "Usually no. Before recommending a setup, we check your current carrier or VoIP provider so text-back connects cleanly with your existing business number wherever supported.",
+      },
+      {
+        question: "What if the caller dialled from a landline that cannot receive SMS?",
+        answer:
+          "SMS delivery only works for mobile numbers. Landline callers still reach your normal voicemail greeting, and the missed call remains logged so you can call back.",
+      },
+      {
+        question: "Does missed-call text-back send promotional messages to callers?",
+        answer:
+          "No. A clean operational setup only replies to the customer's inbound enquiry and never adds callers to marketing lists without separate affirmative opt-in.",
+      },
+    ],
+    references: [
+      {
+        label: "CRTC — Canada's Anti-Spam Legislation (CASL) overview",
+        url: "https://crtc.gc.ca/eng/internet/anti.htm",
+      },
+      {
+        label: "Office of the Privacy Commissioner of Canada — PIPEDA guidance",
+        url: "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+      },
+    ],
+    relatedService: {
+      label: "AI Front Desk & missed-call text-back",
+      href: "/ai-front-desk",
+    },
+    relatedIndustry: {
+      label: "AI Front Desk for plumbers",
+      href: "/industries/plumbing",
+    },
+    relatedCaseStudy: {
+      label: "Royal Twelve Limo case study",
+      href: "/portfolio/royal-twelve-limo",
+    },
+  },
+  {
+    slug: "after-hours-calls-hvac-plumbing",
+    title: "How HVAC and Plumbing Companies Can Handle After-Hours Calls",
+    seoTitle: "After-Hours Calls for HVAC & Plumbing Companies",
+    seoDescription:
+      "Practical guide for GTA HVAC and plumbing owners on capturing evening and weekend calls without burning out technicians — triage rules, SMS text-back, and safety handoffs.",
+    keywords: [
+      "after hours calls HVAC plumbing",
+      "HVAC answering service Toronto",
+      "missed call text back plumber GTA",
+    ],
+    publishedDate: "2026-12-23",
+    updatedDate: "2026-12-23",
+    readTime: "6 min read",
+    category: "Home Services",
+    authorLabel: "AI by Faraz Editorial Guide · Pending owner review",
+    answerFirst:
+      "HVAC and plumbing companies can handle after-hours calls cleanly without keeping an owner glued to the phone all night by combining three layers: clear on-call triage rules separating true emergencies from next-morning requests, automatic missed-call text-back that collects the issue and GTA neighbourhood within seconds, and a structured morning callback queue so the first dispatcher on shift replies with complete job context.",
+    sections: [
+      {
+        heading: "Why after-hours calls matter disproportionately in GTA trades",
+        paragraphs: [
+          "Furnaces rarely fail at 2 p.m. on a mild Tuesday — they fail at 10 p.m. during a January cold snap in Scarborough, Mississauga, or Vaughan. Basement drains back up on Sunday evenings when families are home.",
+          "Most small HVAC and plumbing teams cannot justify staffing a 24-hour internal dispatch desk. Yet leaving the line on plain voicemail means urgent homeowners keep calling competitors until someone acknowledges them.",
+        ],
+      },
+      {
+        heading: "Comparing three after-hours call setups for contractors",
+        paragraphs: [
+          "Before picking a tool, compare how each operational approach handles both urgent emergencies and routine next-day quotes:",
+        ],
+        table: {
+          caption: "After-hours call handling options for HVAC and plumbing businesses",
+          headers: ["Approach", "Strengths", "Trade-offs to plan for"],
+          rows: [
+            [
+              "Standard voicemail",
+              "Zero extra software cost.",
+              "High hang-up rate; vague messages without postal area or equipment details.",
+            ],
+            [
+              "Live 24/7 answering service",
+              "Human voice picks up live calls immediately.",
+              "Per-minute or tiered after-hours fees; external agents rarely know trade-specific boundaries.",
+            ],
+            [
+              "Missed-call text-back + 24/7 web chat",
+              "Instant SMS from your number, structured issue & city intake, clean morning callback queue.",
+              "Text/chat workflow rather than live voice; still needs clear on-call escalation if you offer 24/7 emergency dispatch.",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "Separating true emergencies from next-morning service calls",
+        paragraphs: [
+          "Not every 9 p.m. enquiry requires waking up a technician. A simple two-question intake helps sort callers immediately:",
+        ],
+        bullets: [
+          "Safety hazards (gas smell, carbon monoxide alarm, active electrical hazard): instruct the homeowner to leave the premises and call 911 or their gas utility immediately — never let automated chat give DIY repair advice.",
+          "Active property damage (burst supply line, overflowing main drain, no heat in sub-zero weather): route an immediate high-priority alert to your on-call technician if you run emergency shifts, or clearly state your earliest morning window if you do not.",
+          "Routine repairs & replacement quotes (annual furnace tune-up, dripping faucet, AC estimate): log name, neighbourhood, equipment note, and preferred morning callback slot cleanly so your team starts the day organized.",
+        ],
+      },
+      {
+        heading: "Turning missed evening enquiries into booked morning jobs",
+        paragraphs: [
+          "When your office opens at 7:30 a.m., speed and clarity win the job. Having every overnight text and website enquiry logged in one sheet or CRM with the homeowner's neighbourhood, symptom, and callback preference removes five minutes of guesswork per call — and makes it obvious which calls fall outside your GTA service radius.",
+        ],
+      },
+    ],
+    checklistHeading: "After-hours setup checklist for HVAC and plumbing owners",
+    checklistItems: [
+      "Decide honestly whether you dispatch overnight emergencies or book first-thing morning slots, and state that clearly in your reply wording.",
+      "Add non-negotiable safety instructions for gas odours, CO alarms, and flooding.",
+      "Capture postal area or GTA municipality up front so technicians do not waste morning callbacks outside your coverage zone.",
+      "Store every overnight enquiry in a durable CRM or sheet before morning notifications go out.",
+      "Pair your phone follow-up with a fast mobile website so late-night searchers can also submit requests cleanly without calling.",
+    ],
+    faqs: [
+      {
+        question: "Will automated text-back promise an arrival time or repair price at night?",
+        answer:
+          "No. A properly bounded assistant never quotes diagnostic or repair prices and never promises a confirmed dispatch window without owner or dispatcher approval.",
+      },
+      {
+        question: "Can we use different after-hours rules for winter heating season vs summer?",
+        answer:
+          "Yes. Message prompts and priority keywords can be updated seasonally — for example, highlighting no-heat calls in winter and AC breakdowns in July and August.",
+      },
+      {
+        question: "What if we do not offer 24/7 emergency dispatch?",
+        answer:
+          "Being transparent works well: the text-back lets the homeowner know your team is off shift, captures their issue and neighbourhood immediately, and confirms when callbacks begin the next morning.",
+      },
+    ],
+    relatedService: {
+      label: "AI Front Desk for GTA contractors",
+      href: "/ai-front-desk",
+    },
+    relatedIndustry: {
+      label: "AI receptionist for HVAC & plumbing",
+      href: "/industries/hvac",
+    },
+    relatedCaseStudy: {
+      label: "Tabreed HVAC service platform case study",
+      href: "/portfolio/tabreed-riyadh",
+    },
+  },
 ];
 
 export function getGuideBySlug(slug: string): GuideArticle | undefined {

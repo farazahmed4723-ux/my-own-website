@@ -75,6 +75,11 @@ export default function NotFound() {
                 </Link>
               </li>
               <li>
+                <Link href="/industries/trucking" className="text-navy hover:text-teal">
+                  Trucking &amp; logistics companies
+                </Link>
+              </li>
+              <li>
                 <Link href="/services/limo-website-development" className="text-navy hover:text-teal">
                   Limo &amp; chauffeur companies
                 </Link>

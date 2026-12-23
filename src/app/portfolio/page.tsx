@@ -83,7 +83,7 @@ export default function PortfolioPage() {
                       alt={`${project.title} — live client website built by AI by Faraz`}
                       fill
                       sizes="(max-width: 1024px) 100vw, 560px"
-                      className="object-cover"
+                      className="object-cover object-top"
                     />
                   </div>
                 </div>
@@ -121,6 +121,17 @@ export default function PortfolioPage() {
                       </li>
                     ))}
                   </ul>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {project.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-band text-navy border border-line"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-3 pt-3">
                     <Link

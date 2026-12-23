@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  CheckCircle2,
+  ExternalLink,
   MapPin,
   MessageSquare,
   PhoneMissed,
@@ -16,6 +18,7 @@ import {
 import { useTrade } from "@/context/TradeContext";
 import { portfolioProjects, PortfolioProject } from "@/data/portfolio";
 import { BUSINESS } from "@/lib/site-config";
+import { trackEvent } from "@/lib/analytics";
 import HeroPortfolioShowcase from "@/components/HeroPortfolioShowcase";
 
 interface DemoTradeEntry {
@@ -244,8 +247,14 @@ export function HomeHero() {
 
   const handleBookClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    triggerBookingFlow({ whatsapp: false });
+    trackEvent("book_call_click", { location: "hero", service: "AI Front Desk" });
+    triggerBookingFlow({ service: "AI Front Desk", whatsapp: false });
     document.getElementById("booking")?.scrollIntoView({ block: "start" });
+  };
+
+  const handleSeeDemoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    document.getElementById("demo")?.scrollIntoView({ block: "start" });
   };
 
   return (
@@ -254,48 +263,43 @@ export function HomeHero() {
       data-surface="light"
       className="surface-paper relative"
     >
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-8 sm:pb-11 lg:py-11 grid grid-cols-1 lg:grid-cols-[56fr_44fr] gap-5 sm:gap-7 lg:gap-10 items-center">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-8 sm:pb-10 lg:py-11 grid grid-cols-1 lg:grid-cols-[56fr_44fr] gap-5 sm:gap-7 lg:gap-10 items-center">
         {/* Left Content Column */}
-        <div>
-          {/* 1. Location Label */}
+        <div className="min-w-0">
+          {/* 1. Small Positioning Label */}
           <p
-            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-[10px] px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] lg:text-[17px] font-bold uppercase tracking-[1.2px] leading-snug mb-3 sm:mb-4 lg:mb-5 max-w-full"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-[10px] px-3 py-1.5 sm:px-3.5 sm:py-2 text-[12px] sm:text-[13px] lg:text-[15px] font-bold uppercase tracking-[1.1px] leading-snug mb-3 sm:mb-4 lg:mb-5 max-w-full"
             style={{
               backgroundColor: "var(--afb-hero-badge-bg)",
               color: "var(--afb-hero-badge-text)",
             }}
           >
             <MapPin
-              className="w-3.5 h-3.5 sm:w-4 sm:h-4 lg:w-[18px] lg:h-[18px] shrink-0"
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
               strokeWidth={2.25}
               aria-hidden="true"
             />
-            <span>BASED IN TORONTO • SERVING THE GTA</span>
+            <span>TORONTO &amp; GTA • AI FRONT DESK</span>
           </p>
 
           {/* 2. Main Headline — One semantic H1 */}
-          <h1 className="font-heading text-[35.5px] min-[386px]:text-[38px] md:text-[52px] lg:text-[60px] xl:text-[68px] font-extrabold text-ink leading-[1.08] tracking-[-0.025em] [word-spacing:normal]">
-            <span className="block">Websites, AI Agents</span>
+          <h1 className="font-heading text-[32px] min-[375px]:text-[36px] sm:text-[46px] lg:text-[52px] xl:text-[62px] font-extrabold text-ink leading-[1.08] tracking-[-0.025em] [word-spacing:normal]">
+            <span className="block">Turn missed calls into</span>
             <span
               className="block"
               style={{ color: "var(--afb-hero-accent)" }}
             >
-              &amp; Video Editing.
+              new business opportunities.
             </span>
           </h1>
 
-          {/* 3. Supporting Headline */}
-          <p className="font-heading text-[21px] sm:text-[23px] lg:text-[26px] font-semibold text-ink leading-[1.28] tracking-[-0.015em] mt-3 sm:mt-4">
-            Built to grow your business.
+          {/* 3. Clear Supporting Text */}
+          <p className="text-muted text-[16px] sm:text-[17.5px] lg:text-[19px] leading-[1.6] max-w-[560px] mt-3.5 sm:mt-4 [text-wrap:pretty]">
+            I build AI front desks that text missed callers back, answer website enquiries and help your business follow up with potential customers, even after hours.
           </p>
 
-          {/* 4. Concise Description */}
-          <p className="text-muted text-[16px] sm:text-[17.5px] lg:text-[19px] leading-[1.6] max-w-[560px] mt-2.5 sm:mt-4 [text-wrap:pretty]">
-            I build websites, create AI agents and edit videos that help businesses attract more customers.
-          </p>
-
-          {/* Primary + Secondary CTAs */}
-          <div className="flex flex-wrap items-center gap-3.5 sm:gap-6 mt-4 sm:mt-6 lg:mt-7">
+          {/* 4. Primary + Secondary CTAs */}
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5 mt-5 sm:mt-6 lg:mt-7">
             <a
               href="#booking"
               onClick={handleBookClick}
@@ -306,7 +310,8 @@ export function HomeHero() {
             </a>
 
             <a
-              href="#work"
+              href="#demo"
+              onClick={handleSeeDemoClick}
               className="inline-flex items-center gap-2.5 min-h-[46px] text-[15px] sm:text-[16px] font-bold text-ink hover:text-cobalt transition-colors whitespace-nowrap group"
             >
               <span
@@ -315,25 +320,34 @@ export function HomeHero() {
               >
                 <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
               </span>
-              <span>See my work</span>
+              <span>See how it works</span>
             </a>
           </div>
 
-          {/* Verified Trust Indicators (no repeated Toronto-based text) */}
-          <div className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-2 text-[13.5px] sm:text-[15px] font-semibold text-ink mt-4 sm:mt-6">
-            <a
-              href={BUSINESS.googleProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-cobalt hover:underline underline-offset-4"
+          {/* 5. Secondary Services Discovery Line */}
+          <p className="text-[14px] sm:text-[15px] text-muted mt-4 sm:mt-5 leading-relaxed max-w-[540px]">
+            <Link
+              href="/services/website-development"
+              className="font-semibold text-ink hover:text-cobalt underline decoration-line underline-offset-4 hover:decoration-cobalt"
             >
-              <GoogleGIcon />
-              <span>Google reviews</span>
-              <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </a>
-            <span aria-hidden="true" className="text-muted">•</span>
-            <span>2+ years of experience</span>
-          </div>
+              Website development
+            </Link>
+            ,{" "}
+            <Link
+              href="/services/ai-automation"
+              className="font-semibold text-ink hover:text-cobalt underline decoration-line underline-offset-4 hover:decoration-cobalt"
+            >
+              AI automation
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/video-editing"
+              className="font-semibold text-ink hover:text-cobalt underline decoration-line underline-offset-4 hover:decoration-cobalt"
+            >
+              video editing
+            </Link>{" "}
+            are also available.
+          </p>
         </div>
 
         {/* Right Portrait Panel (Warm Ivory #F7F5F0 Option A / Light Ice Blue #EAF2FF Option B in light mode; preserved dark mode) */}
@@ -400,6 +414,48 @@ export function HomeHero() {
       </div>
     </section>
   );
+}
+
+export function HomeTrustBar() {
+  return (
+    <section
+      aria-label="Trust indicators"
+      data-surface="light"
+      className="surface-band border-t border-line py-3.5 sm:py-4 px-4 sm:px-6 lg:px-8"
+    >
+      <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 text-[13px] sm:text-[14px] font-semibold text-ink">
+        <a
+          href={BUSINESS.googleProfileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 min-h-[40px] hover:text-cobalt hover:underline underline-offset-4"
+        >
+          <GoogleGMarkInline />
+          <span>Read verified Google reviews</span>
+          <ArrowUpRight className="w-4 h-4 shrink-0 text-cobalt" aria-hidden="true" />
+        </a>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-muted font-medium">
+          <span className="inline-flex items-center gap-1.5 text-ink font-semibold">
+            <CheckCircle2 className="w-4 h-4 text-cobalt shrink-0" aria-hidden="true" />
+            <span>2+ years building client sites &amp; AI</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-ink font-semibold">
+            <CheckCircle2 className="w-4 h-4 text-cobalt shrink-0" aria-hidden="true" />
+            <span>Direct with Faraz in Toronto</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-ink font-semibold">
+            <CheckCircle2 className="w-4 h-4 text-cobalt shrink-0" aria-hidden="true" />
+            <span>Clear written quotes — no hidden fees</span>
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GoogleGMarkInline() {
+  return <GoogleGIcon />;
 }
 
 export function HomeCallerDemo() {
@@ -692,10 +748,13 @@ export function HomeProofBand() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-9">
           {realClients.map((project) => (
-            <article key={project.id} className="flex flex-col justify-between min-w-0">
+            <article
+              key={project.id}
+              className="flex flex-col justify-between min-w-0 rounded-[14px] border border-white/15 bg-white/[0.04] p-4"
+            >
               <div>
-                <div className="aspect-[16/10] rounded-[12px] overflow-hidden bg-[#203752] border border-white/15 afb-lift">
-                  {/* Unmodified real project screenshot — no dark filter applied */}
+                <div className="aspect-[16/10] rounded-[10px] overflow-hidden bg-[#203752] border border-white/15 afb-lift">
+                  {/* Unmodified real project screenshot — crisp object-cover object-top */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={project.image}
@@ -706,7 +765,10 @@ export function HomeProofBand() {
                     className="w-full h-full object-cover object-top block"
                   />
                 </div>
-                <h3 className="font-heading text-xl font-bold text-white mt-4 leading-snug">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-accent-dark mt-3.5">
+                  {project.category}
+                </p>
+                <h3 className="font-heading text-lg font-bold text-white mt-1 leading-snug">
                   <Link
                     href={`/portfolio/${project.slug}`}
                     className="inline-flex items-center gap-1.5 hover:underline underline-offset-4"
@@ -715,15 +777,25 @@ export function HomeProofBand() {
                     <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </Link>
                 </h3>
-                <p className="text-sm text-supporting mt-1.5 leading-relaxed">
-                  {project.category} · {project.projectType}
+                <p className="text-xs sm:text-sm text-supporting mt-1.5 leading-relaxed line-clamp-3">
+                  {project.description}
                 </p>
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {project.technologies.slice(0, 3).map((tech) => (
+                    <span
+                      key={tech}
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/10 text-white/90"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 pt-2 border-t border-white/15 text-sm">
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 mt-4 pt-3 border-t border-white/15 text-xs sm:text-sm">
                 <Link
                   href={`/portfolio/${project.slug}`}
-                  className="font-semibold text-white underline underline-offset-4 hover:text-accent-dark min-h-[44px] inline-flex items-center"
+                  className="font-bold text-white underline underline-offset-4 hover:text-accent-dark min-h-[44px] inline-flex items-center"
                 >
                   Case study
                 </Link>
@@ -732,14 +804,33 @@ export function HomeProofBand() {
                   onClick={(e) => openPreview(project, e.currentTarget)}
                   className="font-semibold text-supporting hover:text-white underline underline-offset-4 min-h-[44px] inline-flex items-center cursor-pointer"
                 >
-                  Preview {project.title}
+                  View project
                 </button>
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-supporting hover:text-white inline-flex items-center gap-1 min-h-[44px]"
+                  >
+                    <span>Live site</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </article>
           ))}
         </div>
 
-        {/* [PLACEHOLDER: REAL GOOGLE REVIEW EXCERPTS] Hidden until Faraz supplies 2–3 verbatim excerpts */}
+        <div className="mt-8 flex justify-start">
+          <Link
+            href="/portfolio"
+            className="inline-flex items-center gap-2 min-h-[44px] font-bold text-white hover:text-accent-dark hover:underline underline-offset-4"
+          >
+            <span>Explore all client work</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
 
       {/* Native dialog for real screenshot preview */}
@@ -809,10 +900,21 @@ export function HomeProofBand() {
                 <span>Open {previewProject.title} case study</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
+              {previewProject.liveUrl && (
+                <a
+                  href={previewProject.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary !min-h-[44px] !text-sm"
+                >
+                  <span>Visit live website</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+              )}
               <button
                 type="button"
                 onClick={closePreview}
-                className="btn-secondary !min-h-[44px] !text-sm"
+                className="text-sm font-semibold text-muted hover:text-ink underline underline-offset-4 min-h-[44px] px-2 cursor-pointer"
               >
                 Close preview
               </button>
@@ -963,6 +1065,7 @@ export function HomeMissedCallCalculator() {
 
   const handleBookClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
+    trackEvent("book_call_click", { location: "calculator", service: "AI Front Desk" });
     triggerBookingFlow({ service: "AI Front Desk", whatsapp: false });
     document.getElementById("booking")?.scrollIntoView({ block: "start" });
   };
@@ -1032,7 +1135,15 @@ export function HomeMissedCallCalculator() {
             <select
               id="calc-missed"
               value={missedIdx}
-              onChange={(e) => setMissedIdx(Number(e.target.value))}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setMissedIdx(next);
+                trackEvent("calculator_interaction", {
+                  missed_range: MISSED_RANGES[next].label,
+                  job_value_band: `CA$${JOB_VALUES[jobValueIdx]}`,
+                  share_range: BOOKING_SHARES[shareIdx].label,
+                });
+              }}
               className="min-h-[44px] min-w-[140px] px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink font-semibold text-[15px]"
             >
               {MISSED_RANGES.map((r, i) => (

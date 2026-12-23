@@ -25,9 +25,34 @@ export interface IndustryPageData {
   faqs: IndustryFaq[];
 }
 
+export interface IndustryNavItem {
+  id: string;
+  label: string;
+  shortLabel: string;
+  href: string;
+  bookingTrade: string;
+}
+
+/**
+ * Centralized industry navigation registry used across the Header dropdown,
+ * Footer, and industry selectors to prevent route or label drift.
+ */
+export const NAVIGATION_INDUSTRIES: IndustryNavItem[] = [
+  { id: "plumbing", label: "Plumbing", shortLabel: "Plumbing", href: "/industries/plumbing", bookingTrade: "Plumbing" },
+  { id: "hvac", label: "HVAC", shortLabel: "HVAC", href: "/industries/hvac", bookingTrade: "HVAC" },
+  { id: "roofing", label: "Roofing", shortLabel: "Roofing", href: "/industries/roofing", bookingTrade: "Roofing" },
+  { id: "electrical", label: "Electrical", shortLabel: "Electrical", href: "/industries/electrical", bookingTrade: "Electrical" },
+  { id: "limo", label: "Limo & Chauffeur", shortLabel: "Limo", href: "/services/limo-website-development", bookingTrade: "Limo & Chauffeur" },
+  { id: "trucking", label: "Trucking & Logistics", shortLabel: "Trucking", href: "/industries/trucking", bookingTrade: "Trucking & Logistics" },
+  { id: "dental", label: "Dental Clinics", shortLabel: "Dental", href: "/industries/dental-clinics", bookingTrade: "Dental & Clinics" },
+  { id: "landscaping", label: "Landscaping", shortLabel: "Landscaping", href: "/industries/landscaping", bookingTrade: "Landscaping" },
+  { id: "restaurants", label: "Restaurants", shortLabel: "Restaurants", href: "/industries/restaurants", bookingTrade: "Restaurants" },
+  { id: "other", label: "Other Businesses", shortLabel: "Other Businesses", href: "/contact?trade=other", bookingTrade: "Other" },
+];
+
 /**
  * Genuinely trade-specific industry pages — strictly NO copy-paste doorway content.
- * Build order: HVAC -> plumbing -> roofing -> electrical -> dental-clinics -> landscaping -> restaurants.
+ * Build order: HVAC -> plumbing -> roofing -> electrical -> trucking -> dental-clinics -> landscaping -> restaurants.
  */
 export const INDUSTRIES_DATA: IndustryPageData[] = [
   {
@@ -601,6 +626,94 @@ export const INDUSTRIES_DATA: IndustryPageData[] = [
         question: "How much does a restaurant website cost?",
         answer:
           "Every project is quoted individually in writing after a short discovery call — no public price list and no hidden fees.",
+      },
+    ],
+  },
+  {
+    slug: "trucking",
+    tradeId: "trucking",
+    name: "Trucking & Logistics",
+    seoTitle: "Websites & AI Systems for Trucking Companies Toronto",
+    seoDescription:
+      "Commercial fleet websites, freight quote request forms, driver recruitment flows, after-hours enquiry capture, and email automation for Canadian trucking companies.",
+    keywords: [
+      "trucking company website development Canada",
+      "freight quote website Toronto",
+      "AI dispatch enquiry assistant trucking",
+    ],
+    eyebrow: "Trucking & Logistics · Fleet & Freight · GTA & Canada",
+    h1: "Websites & AI enquiry systems for trucking companies",
+    openingAnswer:
+      "Shippers and freight brokers evaluate your carrier within seconds of landing on your website — and dispatchers cannot always stop to answer after-hours lane questions or repetitive recruitment calls. I build commercial fleet websites with structured freight quote flows, driver recruitment enquiry forms, after-hours missed-call text-back, and AI email drafting so every serious enquiry lands organized with your dispatch team.",
+    problemHeading: "Where trucking and logistics companies lose shipper enquiries",
+    problems: [
+      {
+        title: "Outdated or vague fleet sites slow down shipper vetting",
+        detail:
+          "Commercial shippers and brokers want to confirm your equipment types, service lanes, and safety professionalism quickly without calling just to ask what you haul.",
+      },
+      {
+        title: "After-hours freight enquiries go unanswered until morning",
+        detail:
+          "Load requests and urgent lane checks come in early mornings, evenings, and weekends. When calls hit voicemail without a structured follow-up, brokers move to the next carrier.",
+      },
+      {
+        title: "Dispatch inboxes get buried in repetitive questions and recruiting messages",
+        detail:
+          "Separating serious freight quote requests from routine lane questions and driver applications saves dispatchers hours of phone tag every week.",
+      },
+    ],
+    includedHeading: "What is built for your trucking and logistics business",
+    included: [
+      "Commercial fleet website presenting your equipment, hauling capabilities, service lanes, and company credibility cleanly on desktop and mobile",
+      "Structured freight quote request forms capturing pickup and drop-off locations, freight type, equipment needed, and target date",
+      "Dedicated driver recruitment enquiry forms separating applicant details cleanly from customer freight requests",
+      "After-hours freight enquiry capture and missed-call text-back from your own business number so callers can share lane details right away",
+      "AI-powered dispatch enquiry assistance and email automation that sorts incoming messages and drafts replies for dispatcher review (never quoting rates without your approval)",
+      "Customer enquiry management logged durably to your sheet or CRM before alerts go out, plus optional short-form fleet and recruitment video editing",
+    ],
+    steps: [
+      {
+        title: "Map your fleet, lanes & dispatch workflow",
+        desc: "On a free discovery call, we review your equipment, primary corridors, how quotes reach dispatch today, and whether you also recruit drivers online.",
+      },
+      {
+        title: "Build & test on a private preview link",
+        desc: "I build your commercial fleet site, freight quote and recruitment forms, and optional AI inbox or text-back assistant (typically 1–2 weeks for focused builds, 2–4 weeks for larger setups).",
+      },
+      {
+        title: "Launch & hand over cleanly",
+        desc: "Go live on your domain and phone line with every freight quote and recruitment form routed straight to the right person on your team.",
+      },
+    ],
+    proofNote:
+      "Real trucking work: I built the commercial fleet website and freight quote flow for STN Trucking Ltd. — open the live project to check the structure and mobile experience directly.",
+    proofLink: { label: "See the STN Trucking Ltd. project", href: "/portfolio/stn-trucking-ltd" },
+    relatedService: { label: "Website development in Toronto", href: "/services/website-development" },
+    relatedGuide: {
+      label: "How much does a small business website cost in Toronto?",
+      href: "/guides/small-business-website-cost-toronto",
+    },
+    faqs: [
+      {
+        question: "Will the AI ever quote freight rates or confirm truck availability automatically?",
+        answer:
+          "No. Because rates depend on lane, load weight, timing, and equipment availability, the AI only collects the structured load details and drafts a reply or forwards the summary to your dispatcher for approval.",
+      },
+      {
+        question: "Can we keep driver recruitment enquiries separate from shipper freight quotes?",
+        answer:
+          "Yes. Driver applications and shipper freight requests use separate structured forms and inbox labels so dispatchers see freight quotes immediately while hiring enquiries route to the right person.",
+      },
+      {
+        question: "Can you also edit short-form videos for fleet branding or driver hiring?",
+        answer:
+          "Yes. I edit Reels, TikToks, and Shorts from raw phone clips of your trucks, yard, and team with clean captions to support shipper trust and driver recruitment.",
+      },
+      {
+        question: "How is a trucking website or AI system priced?",
+        answer:
+          "Every project is quoted individually in writing after a short discovery call based on your pages, forms, and integrations — no public price list and no hidden fees.",
       },
     ],
   },

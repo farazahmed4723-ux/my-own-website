@@ -12,18 +12,25 @@ export type GaEventName =
   | "generate_lead"
   | "booking_complete"
   | "booking_link_click"
+  | "booking_form_start"
   | "whatsapp_click"
+  | "whatsapp_access_request"
   | "book_call_click"
   | "trade_select"
   | "calculator_start"
   | "calculator_complete"
+  | "calculator_interaction"
   | "chat_open"
   | "chat_qualified"
+  | "qualified_chat_lead"
   | "chat_booking"
   | "lead_magnet_download"
   | "guide_read"
+  | "guide_to_service_click"
   | "review_link_click"
-  | "case_study_view";
+  | "case_study_view"
+  | "portfolio_view"
+  | "service_enquiry";
 
 const ALLOWED_PARAM_KEYS = new Set([
   "page",

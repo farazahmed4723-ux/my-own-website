@@ -11,25 +11,26 @@ import HumanVerificationWidget, {
 } from "@/components/HumanVerificationWidget";
 
 const SERVICE_OPTIONS = [
-  { id: "service0", value: "AI Agents", desc: "Email replies & inbox tasks" },
-  { id: "service1", value: "Video Editing", desc: "Reels, TikToks & Shorts" },
-  { id: "service2", value: "AI Chatbots", desc: "Website enquiries" },
-  { id: "service3", value: "Website Development", desc: "New site or redesign" },
-  { id: "service4", value: "AI Front Desk", desc: "Missed calls & reviews" },
-  { id: "service5", value: "AI Automation", desc: "Follow-ups & workflows" },
-  { id: "undecided", value: "Not sure yet", desc: "" },
+  { id: "service0", value: "AI Front Desk", desc: "Missed-call text-back & 24/7 chat" },
+  { id: "service1", value: "Website Development", desc: "Business site, WordPress, Shopify or limo" },
+  { id: "service2", value: "AI Agents", desc: "Email replies & inbox tasks" },
+  { id: "service3", value: "AI Chatbots", desc: "Website enquiries" },
+  { id: "service4", value: "AI Automation", desc: "Follow-ups, workflows & integrations" },
+  { id: "service5", value: "Video Editing", desc: "Reels, TikToks & Shorts" },
+  { id: "undecided", value: "Not sure yet", desc: "SEO, custom tools or other services" },
 ] as const;
 
 const BUSINESS_TYPES = [
-  "Creator / personal brand",
   "Plumbing",
   "HVAC",
   "Roofing",
   "Electrical",
   "Limo & Chauffeur",
+  "Trucking & Logistics",
   "Dental & Clinics",
   "Landscaping",
   "Restaurants",
+  "Creator / personal brand",
   "Another trade",
   "Other",
 ] as const;
@@ -78,6 +79,7 @@ function mapTradeToOption(raw?: string): string {
   if (v.includes("roof")) return "Roofing";
   if (v.includes("electr")) return "Electrical";
   if (v.includes("limo") || v.includes("chauffeur")) return "Limo & Chauffeur";
+  if (v.includes("truck") || v.includes("freight") || v.includes("logistic")) return "Trucking & Logistics";
   if (v.includes("dental") || v.includes("clinic")) return "Dental & Clinics";
   if (v.includes("landscap")) return "Landscaping";
   if (v.includes("restaurant")) return "Restaurants";
@@ -153,6 +155,13 @@ export default function BookingForm({
   const [showLearnMore, setShowLearnMore] = useState<boolean>(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const leadTrackedRef = useRef<boolean>(false);
+  const formStartTrackedRef = useRef<boolean>(false);
+
+  const trackFormStartOnce = () => {
+    if (formStartTrackedRef.current) return;
+    formStartTrackedRef.current = true;
+    trackEvent("booking_form_start", { source: sourcePage });
+  };
 
   const formCardRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -174,6 +183,35 @@ export default function BookingForm({
       setIsBookingInView(false);
     };
   }, [setIsBookingInView]);
+
+  // Sync URL query parameters (?service=...&trade=...) when arriving from a service or industry page
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const qService = params.get("service") || params.get("need");
+    const qTrade = params.get("trade");
+    const qChannel = params.get("channel");
+    const qSample = params.get("sample");
+
+    if (qService) {
+      const mapped = mapSlugToService(qService);
+      if (mapped) {
+        setServices((prev) => (prev.length === 0 ? [mapped] : prev));
+      }
+    }
+    if (qTrade) {
+      const mappedTrade = mapTradeToOption(qTrade);
+      if (mappedTrade) {
+        setTrade((prev) => prev || mappedTrade);
+      }
+    }
+    if (qChannel === "whatsapp") {
+      setWhatsappMode(true);
+    }
+    if (qSample) {
+      setSampleRef((prev) => prev || qSample);
+    }
+  }, []);
 
   // Carry deliberate trade choice from the trade selector when visitor hasn't manually changed it
   useEffect(() => {
@@ -216,6 +254,7 @@ export default function BookingForm({
   }, [bookingRequest]);
 
   const toggleService = (val: string) => {
+    trackFormStartOnce();
     setErrors([]);
     setServices((prev) => {
       if (val === "Not sure yet") {

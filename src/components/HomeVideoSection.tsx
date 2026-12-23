@@ -187,9 +187,10 @@ export default function HomeVideoSection({
               {showServicePageLink && (
                 <Link
                   href="/video-editing"
-                  className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-ink underline underline-offset-4 hover:text-cobalt"
+                  className="btn-secondary !min-h-[44px] !px-4 !text-sm"
                 >
-                  See all video editing services
+                  <span>Explore video editing</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               )}
             </div>

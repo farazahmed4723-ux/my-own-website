@@ -41,17 +41,19 @@ export default function ReviewExcerptsBlock({
         </div>
         {first ? (
           <>
-            <p className="text-sm text-white/95 leading-relaxed mb-2">
-              &ldquo;{first.quote}&rdquo;
-            </p>
+            {first.quote ? (
+              <p className="text-sm text-white/95 leading-relaxed mb-2">
+                &ldquo;{first.quote}&rdquo;
+              </p>
+            ) : null}
             <p className="text-xs text-white/75">
-              — {first.reviewerName}, {first.businessName}
+              — {first.reviewerName}
+              {first.businessName ? `, ${first.businessName}` : ""}
             </p>
           </>
         ) : (
           <p className="text-sm text-white/85 leading-relaxed">
-            Verified 5-star reviews from real business owners live on my Google Business Profile.{" "}
-            {/* [PLACEHOLDER: PASTE 1 VERBATIM GOOGLE REVIEW EXCERPT IN src/lib/site-config.ts -> REAL_REVIEW_EXCERPTS] */}
+            Read verified feedback from real business owners directly on Google.
           </p>
         )}
         <a
@@ -96,15 +98,26 @@ export default function ReviewExcerptsBlock({
                   <Star key={i} className="w-4 h-4 fill-gold text-gold" aria-hidden="true" />
                 ))}
               </div>
-              <p
-                className={`text-sm leading-relaxed mb-4 ${
-                  isDark ? "text-white/90" : "text-navy"
-                }`}
-              >
-                &ldquo;{rev.quote}&rdquo;
-              </p>
+              {rev.quote ? (
+                <p
+                  className={`text-sm leading-relaxed mb-4 ${
+                    isDark ? "text-white/90" : "text-navy"
+                  }`}
+                >
+                  &ldquo;{rev.quote}&rdquo;
+                </p>
+              ) : (
+                <p
+                  className={`text-xs mb-4 ${
+                    isDark ? "text-white/70" : "text-muted"
+                  }`}
+                >
+                  Star rating submitted on Google.
+                </p>
+              )}
               <footer className={`text-xs font-medium ${isDark ? "text-white/70" : "text-muted"}`}>
-                {rev.reviewerName} · {rev.businessName}
+                {rev.reviewerName}
+                {rev.businessName ? ` · ${rev.businessName}` : ""}
               </footer>
             </blockquote>
           ))}

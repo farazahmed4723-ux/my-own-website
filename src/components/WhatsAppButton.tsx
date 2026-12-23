@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { useTrade } from "@/context/TradeContext";
+import { trackEvent } from "@/lib/analytics";
 
 interface WhatsAppButtonProps {
   location: "hero" | "sticky" | "footer" | "chat" | "contact" | "service" | "cta";
@@ -20,6 +21,7 @@ interface WhatsAppButtonProps {
  * Routes visitors into the two-step review flow with WhatsApp mode selected.
  */
 export default function WhatsAppButton({
+  location,
   tradeOverride,
   needOverride,
   variant = "default",
@@ -32,6 +34,11 @@ export default function WhatsAppButton({
 
   const handleClick = () => {
     const trade = tradeOverride || selectedTrade || undefined;
+    trackEvent("whatsapp_access_request", {
+      location,
+      trade,
+      service: needOverride,
+    });
     if (pathname === "/") {
       triggerBookingFlow({
         service: needOverride,

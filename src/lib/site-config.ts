@@ -66,15 +66,19 @@ export const BUSINESS = {
 } as const;
 
 export interface RealReviewExcerpt {
-  quote: string;
   reviewerName: string;
-  businessName: string;
+  rating: number;
+  quote?: string;
+  businessName?: string;
+  dateLabel?: string;
+  sourceUrl?: string;
 }
 
 /**
- * [PLACEHOLDER: REAL GOOGLE REVIEW EXCERPTS]
- * Paste 2–3 verbatim real reviews from Faraz's Google Business Profile here.
- * Keep testimonial slots hidden until supplied.
+ * Verified Google Business Profile reviews.
+ * Populate ONLY with exact verbatim reviews verified from the official
+ * AI by Faraz Google Business Profile or owner-provided screenshots.
+ * Never invent quotes, star counts, or review dates.
  */
 export const REAL_REVIEW_EXCERPTS: RealReviewExcerpt[] = [];
 

@@ -9,7 +9,12 @@ import GuideScrollTracker from "@/components/GuideScrollTracker";
 import LeadMagnetBox from "@/components/LeadMagnetBox";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { BUSINESS } from "@/lib/site-config";
-import { buildArticleJsonLd, buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
+import {
+  buildArticleJsonLd,
+  buildBreadcrumbJsonLd,
+  buildCustomFaqJsonLd,
+  buildPageMetadata,
+} from "@/lib/seo";
 
 interface GuidePageProps {
   params: { slug: string };
@@ -46,6 +51,8 @@ export default function GuideDetailPage({ params }: GuidePageProps) {
   ]);
 
   const articleJsonLd = buildArticleJsonLd(guide);
+  const faqJsonLd =
+    guide.faqs && guide.faqs.length > 0 ? buildCustomFaqJsonLd(guide.faqs) : null;
 
   return (
     <div className="bg-white">
@@ -58,6 +65,12 @@ export default function GuideDetailPage({ params }: GuidePageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      )}
 
       {/* Article Header + Answer-First Opening + Author E-E-A-T Block */}
       <article>
@@ -94,10 +107,12 @@ export default function GuideDetailPage({ params }: GuidePageProps) {
                 </div>
                 <div className="text-sm">
                   <p className="font-semibold text-navy leading-tight">
-                    {BUSINESS.founder}
+                    {guide.authorLabel || BUSINESS.founder}
                   </p>
                   <p className="text-xs text-muted">
-                    Founder, AI by Faraz, Toronto · Updated {guide.updatedDate}
+                    {guide.authorLabel
+                      ? `AI by Faraz, Toronto · Updated ${guide.updatedDate}`
+                      : `Founder, AI by Faraz, Toronto · Updated ${guide.updatedDate}`}
                   </p>
                 </div>
               </div>
@@ -188,7 +203,58 @@ export default function GuideDetailPage({ params }: GuidePageProps) {
               </ul>
             </section>
 
-            {/* Related Service & Case Study Links */}
+            {/* Guide FAQs (when present) */}
+            {guide.faqs && guide.faqs.length > 0 && (
+              <section className="space-y-4">
+                <h2 className="font-heading text-2xl font-bold text-navy">
+                  Frequently asked questions
+                </h2>
+                <div className="space-y-3">
+                  {guide.faqs.map((faq, idx) => (
+                    <details
+                      key={idx}
+                      className="group bg-white border border-line rounded-card p-5"
+                    >
+                      <summary className="font-heading text-base font-bold text-navy cursor-pointer list-none flex items-center justify-between gap-4">
+                        <span>{faq.question}</span>
+                        <span className="text-teal font-bold text-xl shrink-0 group-open:rotate-45 transition-transform">
+                          +
+                        </span>
+                      </summary>
+                      <p className="text-sm sm:text-base text-muted leading-relaxed mt-3">
+                        {faq.answer}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* References (when present) */}
+            {guide.references && guide.references.length > 0 && (
+              <section className="border-t border-line pt-6 space-y-2">
+                <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-muted">
+                  Official references
+                </h2>
+                <ul className="space-y-1.5 text-sm">
+                  {guide.references.map((ref, idx) => (
+                    <li key={idx}>
+                      <a
+                        href={ref.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-teal font-medium hover:underline"
+                      >
+                        <span>{ref.label}</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Related Service, Industry & Case Study Links */}
             <section className="bg-navy text-white rounded-card p-6 sm:p-8 space-y-4">
               <h2 className="font-heading text-xl sm:text-2xl font-bold text-white">
                 Want a clear written plan for your business?
@@ -206,6 +272,9 @@ export default function GuideDetailPage({ params }: GuidePageProps) {
               <div className="flex flex-wrap gap-4 pt-3 border-t border-white/15 text-sm">
                 <Link href={guide.relatedService.href} className="text-white/85 underline underline-offset-4 hover:text-gold">
                   {guide.relatedService.label}
+                </Link>
+                <Link href={guide.relatedIndustry.href} className="text-white/85 underline underline-offset-4 hover:text-gold">
+                  {guide.relatedIndustry.label}
                 </Link>
                 <Link href={guide.relatedCaseStudy.href} className="text-white/85 underline underline-offset-4 hover:text-gold">
                   {guide.relatedCaseStudy.label}

@@ -86,10 +86,10 @@ export const HOMEPAGE_INDUSTRIES: HomepageIndustryItem[] = [
   {
     id: "trucking",
     label: "Trucking",
-    href: "/portfolio/stn-trucking-ltd",
-    hrefLabel: "See STN Trucking client work",
+    href: "/industries/trucking",
+    hrefLabel: "Explore Trucking solutions",
     websitesSummary: "Credible commercial fleet websites built for shipper quotes and driver recruitment.",
-    aiAgentsSummary: "AI inbox drafting and web chat to route freight enquiries cleanly to dispatch.",
+    aiAgentsSummary: "AI inbox drafting and after-hours freight enquiry capture routed cleanly to dispatch.",
     videoSummary: "Fleet, equipment, and recruiting short-form videos edited from phone footage.",
     icon: Truck,
   },

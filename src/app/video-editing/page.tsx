@@ -14,9 +14,9 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 
 export const metadata: Metadata = buildPageMetadata({
   path: "/video-editing",
-  title: "Video Editor Toronto",
+  title: "Professional Video Editing Toronto",
   description:
-    "Short-form video editing in Toronto for Instagram Reels, TikTok, and YouTube Shorts with clean pacing, readable English or Roman Urdu captions, and clear audio. Book a free call.",
+    "Short-form video editing in Toronto for Instagram Reels, TikTok and YouTube Shorts with dynamic captions, clean cuts, motion graphics and balanced audio.",
   ogImage: {
     url: "/images/videos/cover-canada-reel.webp",
     width: 1200,

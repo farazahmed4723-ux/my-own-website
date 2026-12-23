@@ -54,6 +54,8 @@ export default function CaseStudyDetailPage({ params }: CaseStudyPageProps) {
   const tradeHint =
     project.slug.includes("limo")
       ? "limo"
+      : project.slug.includes("trucking")
+      ? "trucking"
       : project.slug.includes("tabreed")
       ? "hvac"
       : "other";
@@ -61,6 +63,8 @@ export default function CaseStudyDetailPage({ params }: CaseStudyPageProps) {
   const relatedIndustryLabel =
     project.industryHref === "/services/limo-website-development"
       ? "Limo website development"
+      : project.industryHref === "/industries/trucking"
+      ? "Trucking & Logistics solutions"
       : project.industryHref === "/industries/hvac"
       ? "AI receptionist for HVAC companies"
       : "Website development in Toronto";
@@ -141,30 +145,48 @@ export default function CaseStudyDetailPage({ params }: CaseStudyPageProps) {
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 980px"
-                className="object-cover"
+                className="object-cover object-top"
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Case Study Structure: Problem -> What I Built -> Honest Change */}
+      {/* Case Study Structure: Background -> Challenge -> Requirements -> Solution -> Experience -> Functional Result */}
       <section className="py-16 px-4 sm:px-6 border-b border-line">
         <div className="max-w-4xl mx-auto space-y-10">
           <div>
-            <p className="eyebrow mb-2">1. The problem</p>
+            <p className="eyebrow mb-2">1. Client background</p>
             <h2 className="font-heading text-2xl font-bold text-navy mb-3">
-              What the business needed fixed
+              About {project.title}
             </h2>
             <p className="text-base text-muted leading-relaxed max-w-[66ch]">
-              {project.problem}
+              {project.clientBackground}
             </p>
           </div>
 
           <div>
-            <p className="eyebrow mb-2">2. What I built</p>
+            <p className="eyebrow mb-2">2. Business challenge &amp; requirements</p>
+            <h2 className="font-heading text-2xl font-bold text-navy mb-3">
+              What the business needed fixed
+            </h2>
+            <p className="text-base text-muted leading-relaxed max-w-[66ch] mb-4">
+              {project.problem}
+            </p>
+            <ul className="space-y-2">
+              {project.projectRequirements.map((req, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-sm sm:text-base text-navy">
+                  <Check className="w-4 h-4 text-teal shrink-0 mt-1" aria-hidden="true" />
+                  <span>{req}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="eyebrow mb-2">3. Solution implemented &amp; deliverables</p>
             <h2 className="font-heading text-2xl font-bold text-navy mb-4">
-              Key deliverables
+              Actual features delivered
             </h2>
             <p className="text-base text-muted leading-relaxed max-w-[66ch] mb-5">
               {project.description}
@@ -183,13 +205,42 @@ export default function CaseStudyDetailPage({ params }: CaseStudyPageProps) {
           </div>
 
           <div>
-            <p className="eyebrow mb-2">3. The result</p>
+            <p className="eyebrow mb-2">4. Desktop &amp; mobile experience</p>
+            <h2 className="font-heading text-2xl font-bold text-navy mb-3">
+              Built for real buyers on phones and desktops
+            </h2>
+            <p className="text-base text-muted leading-relaxed max-w-[66ch]">
+              {project.desktopMobileExperience}
+            </p>
+          </div>
+
+          <div>
+            <p className="eyebrow mb-2">5. Functional improvements</p>
             <h2 className="font-heading text-2xl font-bold text-navy mb-3">
               What changed in practice
             </h2>
             <p className="text-base text-navy leading-relaxed max-w-[66ch] bg-band border border-line rounded-card p-6">
               {project.whatChanged}
             </p>
+          </div>
+
+          {/* Related Services & Industry */}
+          <div className="pt-2 border-t border-line space-y-3">
+            <h2 className="font-heading text-lg font-bold text-navy">
+              Related services delivered
+            </h2>
+            <div className="flex flex-wrap gap-3">
+              {project.relatedServices.map((svc) => (
+                <Link
+                  key={svc.href}
+                  href={svc.href}
+                  className="btn-secondary !min-h-[44px] !px-4 !text-sm"
+                >
+                  <span>{svc.label}</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* Review Excerpt Slot */}

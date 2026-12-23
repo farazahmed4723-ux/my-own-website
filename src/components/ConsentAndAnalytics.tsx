@@ -128,7 +128,7 @@ export default function ConsentAndAnalytics() {
           role="dialog"
           aria-modal="false"
           aria-label="Cookie and analytics preferences"
-          className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-50 surface-card p-4 shadow-card-hover text-sm text-ink border border-line"
+          className="fixed bottom-3 lg:bottom-4 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-50 surface-card p-3.5 sm:p-4 shadow-card-hover text-xs sm:text-sm text-ink border border-line"
         >
           <p className="leading-snug mb-3 text-ink">
             {IS_PREVIEW_ENV

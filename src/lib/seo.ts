@@ -15,7 +15,7 @@ export const DEFAULT_OG_IMAGE = {
   url: `${SITE_URL}/images/og-aibyfaraz-1200x630.png`,
   width: 1200,
   height: 630,
-  alt: "AI by Faraz — Websites, AI Agents & Video Editing in Toronto",
+  alt: "AI by Faraz — AI Front Desk, Websites, AI Agents & Video Editing in Toronto",
 };
 
 interface OgImageOption {
@@ -44,7 +44,7 @@ export function normalizeCanonicalPath(path: string): string {
 
 export function buildCanonicalUrl(path: string): string {
   const normalized = normalizeCanonicalPath(path);
-  return normalized === "/" ? SITE_URL : `${SITE_URL}${normalized}`;
+  return normalized === "/" ? `${SITE_URL}/` : `${SITE_URL}${normalized}`;
 }
 
 export function buildPageMetadata({
@@ -193,10 +193,10 @@ export function buildGlobalGraphJsonLd() {
         },
       },
       {
-        "@type": "ProfessionalService",
+        "@type": "Organization",
         "@id": `${SITE_URL}/#business`,
         name: SITE_NAME,
-        url: SITE_URL,
+        url: `${SITE_URL}/`,
         logo: {
           "@type": "ImageObject",
           url: `${SITE_URL}/images/icon-512.png`,
@@ -208,24 +208,19 @@ export function buildGlobalGraphJsonLd() {
           "@id": `${SITE_URL}/#faraz`,
         },
         description:
-          "AI by Faraz builds business websites, AI agents, and short-form videos for Toronto, Greater Toronto Area, and worldwide businesses.",
+          "AI by Faraz builds AI front desks, business websites, AI agents, workflow automation and short-form video edits for Toronto, Greater Toronto Area and Canadian businesses.",
         email: BUSINESS.email,
-        address: {
-          "@type": "PostalAddress",
-          addressLocality: "Toronto",
-          addressRegion: "ON",
-          addressCountry: "CA",
-        },
         areaServed: [
           { "@type": "City", name: "Toronto" },
+          { "@type": "City", name: "Etobicoke" },
           { "@type": "City", name: "Mississauga" },
           { "@type": "City", name: "Brampton" },
           { "@type": "City", name: "Vaughan" },
           { "@type": "City", name: "Markham" },
+          { "@type": "City", name: "Richmond Hill" },
           { "@type": "City", name: "Oakville" },
           { "@type": "AdministrativeArea", name: "Greater Toronto Area" },
           { "@type": "Country", name: "Canada" },
-          { "@type": "Place", name: "Worldwide" },
         ],
         sameAs,
         contactPoint: [
@@ -234,12 +229,12 @@ export function buildGlobalGraphJsonLd() {
             email: BUSINESS.email,
             url: `${SITE_URL}/contact`,
             contactType: "customer service",
-            availableLanguage: ["English"],
+            availableLanguage: ["English", "Urdu"],
           },
         ],
         hasOfferCatalog: {
           "@type": "OfferCatalog",
-          name: "Websites, AI Agents & Video Editing Services",
+          name: "AI Front Desk, Websites, AI Agents & Video Editing Services",
           itemListElement: catalogItems.map((item, idx) => ({
             "@type": "Offer",
             position: idx + 1,
@@ -255,11 +250,11 @@ export function buildGlobalGraphJsonLd() {
       {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
-        url: SITE_URL,
+        url: `${SITE_URL}/`,
         name: SITE_NAME,
         inLanguage: "en-CA",
         description:
-          "Websites, AI agents, and short-form video editing built in Toronto by Faraz Ahmed.",
+          "AI Front Desk, business websites, AI agents and short-form video editing built in Toronto by Faraz Ahmed.",
         publisher: {
           "@id": `${SITE_URL}/#business`,
         },
@@ -402,9 +397,9 @@ export function buildArticleJsonLd(guide: GuideArticle) {
     datePublished: guide.publishedDate,
     dateModified: guide.updatedDate,
     inLanguage: "en-CA",
-    author: {
-      "@id": `${SITE_URL}/#faraz`,
-    },
+    author: guide.authorLabel
+      ? { "@id": `${SITE_URL}/#business` }
+      : { "@id": `${SITE_URL}/#faraz` },
     publisher: {
       "@id": `${SITE_URL}/#business`,
     },

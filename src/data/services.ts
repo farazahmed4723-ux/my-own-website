@@ -370,12 +370,12 @@ export const servicesData: ServiceItem[] = [
 
 export const serviceSeo: Record<string, ServiceSeoMeta> = {
   "website-development": {
-    title: "Web Design & Website Development Toronto",
+    title: "Website Development Toronto & GTA",
     description:
-      "Small business website design and development in Toronto & the GTA. Mobile-first Next.js and WordPress builds with clear quote flows. Book a free call.",
+      "Professional business websites built for Toronto and GTA companies with mobile-friendly design, clear enquiries and practical integrations.",
     keywords: [
-      "web design Toronto",
       "website development Toronto",
+      "web design Toronto",
       "small business website Toronto",
       "website redesign Toronto",
     ],
@@ -389,7 +389,7 @@ export const serviceSeo: Record<string, ServiceSeoMeta> = {
   "ai-chatbots": {
     title: "AI Chatbot Development Toronto",
     description:
-      "AI chatbot development in Toronto for small businesses: 24/7 website assistants trained on your real services that capture leads honestly. Book a free call.",
+      "Custom AI chatbot development for Toronto and GTA small businesses. Answer website questions 24/7 from your real services and capture qualified enquiries.",
     keywords: [
       "AI chatbot development Toronto",
       "AI chatbot development Toronto small business",
@@ -397,9 +397,9 @@ export const serviceSeo: Record<string, ServiceSeoMeta> = {
     ],
   },
   "ai-agents": {
-    title: "AI Agent Developer Toronto",
+    title: "AI Agent Development & Automation Toronto",
     description:
-      "Practical AI agent development in Toronto for lead sorting, CRM updates, and repetitive office intake — with human handover and clear limits.",
+      "Practical AI agents for Toronto and GTA businesses that sort customer enquiries, draft email replies for review and log leads reliably into your workflow.",
     keywords: ["AI agent developer Toronto", "AI agents for small business Toronto"],
   },
   "ai-automation": {

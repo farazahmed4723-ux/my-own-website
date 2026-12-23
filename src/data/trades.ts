@@ -230,6 +230,47 @@ export const TRADES: TradeProfile[] = [
     ],
   },
   {
+    id: "trucking",
+    label: "Trucking & Logistics",
+    shortLabel: "Trucking",
+    heroHeadline: "Dispatch busy on active loads? Capture freight quotes cleanly.",
+    outcomeLine: "Collect shipper lane details, driver applications, and after-hours freight enquiries automatically.",
+    href: "/industries/trucking",
+    defaultJobValue: 800,
+    jobValuePresets: [400, 800, 1800, 4000],
+    exampleTitle: "Trucking call — after-hours freight quote request",
+    exampleMessages: [
+      {
+        time: "7:35 PM",
+        sender: "system",
+        label: "Missed call",
+        text: "Incoming shipper call missed after regular dispatch hours.",
+      },
+      {
+        time: "7:35 PM",
+        sender: "business",
+        label: "Automatic text back (from your number)",
+        text: "Thanks for calling — our dispatch desk is away from the phone right now. Reply with your pickup city, drop-off, equipment type, and target date for a freight quote.",
+      },
+      {
+        time: "7:37 PM",
+        sender: "customer",
+        text: "Need a 53ft dry van from Brampton to Montreal tomorrow morning, 22 pallets.",
+      },
+      {
+        time: "7:38 PM",
+        sender: "business",
+        text: "Got it — 53ft dry van, Brampton to Montreal, 22 pallets for tomorrow morning. Share your name and company email so dispatch can confirm availability and rate.",
+      },
+      {
+        time: "7:40 PM",
+        sender: "system",
+        label: "Freight enquiry logged",
+        text: "Structured lane request saved to dispatch queue without quoting an unapproved rate.",
+      },
+    ],
+  },
+  {
     id: "dental",
     label: "Dental & Clinics",
     shortLabel: "Dental & Clinics",

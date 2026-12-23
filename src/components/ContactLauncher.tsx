@@ -537,7 +537,7 @@ export default function ContactLauncher() {
       }
       setBriefSubmittedRef(data.referenceCode);
       setShowBriefForm(false);
-      trackEvent("chat_qualified", {
+      trackEvent("qualified_chat_lead", {
         service: briefService,
         trade: briefIndustry || suggestedTrade || "other",
       });
