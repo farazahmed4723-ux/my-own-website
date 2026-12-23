@@ -80,39 +80,28 @@ export function buildOwnerEmailText(record: QualifiedLeadRecord): string {
     sp?.conversationSummary ? `--- CONVERSATION SUMMARY ---\n${sp.conversationSummary}\n` : null,
     `--- RECOMMENDED FOLLOW-UP ---`,
     sp?.recommendedNextAction ||
-      `Review enquiry ${record.referenceCode} in ${BUSINESS.website}/admin/chatbot and approve or reply directly.`,
+      `Review enquiry ${record.referenceCode} in ${BUSINESS.website}/admin/dashboard and approve or reply directly.`,
   ].filter((line): line is string => line !== null);
 
   return lines.join("\n");
 }
 
-/**
- * Shared server-side Web3Forms submission handler.
- * - Uses process.env.WEB3FORMS_ACCESS_KEY strictly server-side (never exposed to client).
- * - Confirms both HTTP 200 and JSON { success: true } from Web3Forms before returning delivered=true.
- */
-export async function sendLeadViaWeb3Forms(
+export function buildWeb3FormsPayload(
   record: QualifiedLeadRecord
-): Promise<Web3FormsDeliveryResult> {
+): Record<string, string | boolean> | null {
   const accessKey = (process.env.WEB3FORMS_ACCESS_KEY || "").trim();
-  if (!accessKey) {
-    return {
-      delivered: false,
-      configured: false,
-      error: "WEB3FORMS_ACCESS_KEY is not configured.",
-    };
-  }
+  if (!accessKey) return null;
 
   const sp = record.salesProfile;
   const subject = buildOwnerEmailSubject(record);
   const messageText = buildOwnerEmailText(record);
   const torontoTime = formatTorontoTimestamp(record.createdAt);
 
-  const payload: Record<string, string> = {
+  const payload: Record<string, string | boolean> = {
     access_key: accessKey,
     subject,
     from_name: `${BUSINESS.brand} Website`,
-    botcheck: "",
+    botcheck: false,
     "Unique Enquiry ID": record.referenceCode,
     "Full Name": record.name,
     "Email Address":
@@ -143,6 +132,28 @@ export async function sendLeadViaWeb3Forms(
   }
   if (sp?.recommendedNextAction) {
     payload["Recommended Follow-up"] = sp.recommendedNextAction;
+  }
+  return payload;
+}
+
+/**
+ * Shared server-side Web3Forms submission handler.
+ * - Uses process.env.WEB3FORMS_ACCESS_KEY strictly server-side.
+ * - Confirms both HTTP 200 and JSON { success: true } from Web3Forms before returning delivered=true.
+ * - Note: Web3Forms Free plan applies Cloudflare Bot Fight Mode to datacenter IPs (HTTP 403);
+ *   when blocked server-side, callers fall back to official browser-side Web3Forms confirmation
+ *   using buildWeb3FormsPayload() AFTER server-side validation and Supabase persistence succeed.
+ */
+export async function sendLeadViaWeb3Forms(
+  record: QualifiedLeadRecord
+): Promise<Web3FormsDeliveryResult> {
+  const payload = buildWeb3FormsPayload(record);
+  if (!payload) {
+    return {
+      delivered: false,
+      configured: false,
+      error: "WEB3FORMS_ACCESS_KEY is not configured.",
+    };
   }
 
   try {

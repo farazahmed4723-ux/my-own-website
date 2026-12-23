@@ -23,6 +23,7 @@ import {
 } from "@/lib/lead-gate";
 import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
+import { buildWeb3FormsPayload, isWeb3FormsConfigured } from "@/lib/web3forms";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -311,12 +312,39 @@ export async function POST(request: Request) {
       await saveLeadRecord(record);
 
       // STRICT HONESTY RULE: Never display a success message in production unless
-      // an email provider (Web3Forms / Resend) genuinely confirmed delivery!
+      // an email provider (Web3Forms / Resend) genuinely confirms delivery!
       const deliveryConfirmed = IS_PREVIEW_ENV
         ? notifStatus === "sandbox_only"
         : notifStatus === "sent";
 
       if (!deliveryConfirmed) {
+        // Web3Forms Free plan blocks datacenter IPs via Cloudflare; hand back the
+        // server-validated payload so the visitor's real browser completes official
+        // Web3Forms confirmation ONLY after Supabase storage & human verification succeeded.
+        const browserPayload = !IS_PREVIEW_ENV && isWeb3FormsConfigured()
+          ? buildWeb3FormsPayload(record)
+          : null;
+
+        if (browserPayload) {
+          return NextResponse.json(
+            {
+              success: true,
+              emailConfirmed: false,
+              requiresBrowserWeb3Forms: true,
+              web3formsPayload: browserPayload,
+              referenceCode,
+              state: "verified_pending_review",
+              contactType,
+              storageMode: persisted.storageMode,
+              notificationStatus: "browser_dispatch_pending",
+              verificationMode: "owner_review_queue",
+              message:
+                "Your enquiry has been received and sent to Faraz for personal review. No call or WhatsApp access is unlocked automatically — Faraz will follow up directly.",
+            },
+            { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+
         return NextResponse.json(
           {
             success: false,

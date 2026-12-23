@@ -19,6 +19,7 @@ import {
 import { analyzeSalesQualification } from "@/lib/ai/salesQualification";
 import { ChatMessage } from "@/lib/ai/types";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
+import { buildWeb3FormsPayload, isWeb3FormsConfigured } from "@/lib/web3forms";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -303,6 +304,28 @@ export async function POST(request: Request) {
       : notifStatus === "sent";
 
     if (!deliveryConfirmed) {
+      const browserPayload = !IS_PREVIEW_ENV && isWeb3FormsConfigured()
+        ? buildWeb3FormsPayload(record)
+        : null;
+
+      if (browserPayload) {
+        return NextResponse.json(
+          {
+            success: true,
+            emailConfirmed: false,
+            requiresBrowserWeb3Forms: true,
+            web3formsPayload: browserPayload,
+            deduplicated: false,
+            referenceCode: record.referenceCode,
+            state: record.state,
+            leadPriority,
+            notificationStatus: "browser_dispatch_pending",
+            storageMode: record.storageMode,
+          },
+          { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+
       return NextResponse.json(
         {
           success: false,

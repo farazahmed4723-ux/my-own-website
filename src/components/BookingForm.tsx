@@ -420,6 +420,8 @@ export default function BookingForm({
         state?: string;
         sandboxOtpPreview?: string;
         message?: string;
+        requiresBrowserWeb3Forms?: boolean;
+        web3formsPayload?: Record<string, string | boolean>;
       };
 
       if (!res.ok || !data.success || !data.referenceCode) {
@@ -442,6 +444,48 @@ export default function BookingForm({
         setVerificationResetTick((n) => n + 1);
         requestAnimationFrame(() => errorSummaryRef.current?.focus());
         return;
+      }
+
+      // Complete official browser-side Web3Forms confirmation when server IP was Cloudflare-gated.
+      // STRICT HONESTY: only show confirmation after Web3Forms confirms { success: true }.
+      if (data.requiresBrowserWeb3Forms && data.web3formsPayload) {
+        try {
+          const w3fRes = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify(data.web3formsPayload),
+          });
+          const w3fJson = (await w3fRes.json().catch(() => ({}))) as {
+            success?: boolean;
+            message?: string;
+          };
+          if (!w3fRes.ok || w3fJson.success !== true) {
+            setErrors([
+              {
+                fieldId: "verifyRequestAction",
+                message:
+                  "Your enquiry was saved safely in our system, but email confirmation could not be completed right now. Please click submit again or email aiguidebyfaraz@gmail.com.",
+              },
+            ]);
+            setVerificationResetTick((n) => n + 1);
+            requestAnimationFrame(() => errorSummaryRef.current?.focus());
+            return;
+          }
+        } catch {
+          setErrors([
+            {
+              fieldId: "verifyRequestAction",
+              message:
+                "Could not confirm email delivery over your connection. Your details are still filled in — please try again shortly.",
+            },
+          ]);
+          setVerificationResetTick((n) => n + 1);
+          requestAnimationFrame(() => errorSummaryRef.current?.focus());
+          return;
+        }
       }
 
       setReferenceCode(data.referenceCode);

@@ -530,10 +530,39 @@ export default function ContactLauncher() {
         success?: boolean;
         error?: string;
         referenceCode?: string;
+        requiresBrowserWeb3Forms?: boolean;
+        web3formsPayload?: Record<string, string | boolean>;
       };
       if (!res.ok || !data.success || !data.referenceCode) {
         setBriefError(data.error || "Could not submit your brief right now.");
         return;
+      }
+
+      if (data.requiresBrowserWeb3Forms && data.web3formsPayload) {
+        try {
+          const w3fRes = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify(data.web3formsPayload),
+          });
+          const w3fJson = (await w3fRes.json().catch(() => ({}))) as {
+            success?: boolean;
+          };
+          if (!w3fRes.ok || w3fJson.success !== true) {
+            setBriefError(
+              "Your brief was recorded safely, but email confirmation failed. Please retry or use /contact."
+            );
+            return;
+          }
+        } catch {
+          setBriefError(
+            "Network error confirming email delivery. Please retry or email aiguidebyfaraz@gmail.com."
+          );
+          return;
+        }
       }
       setBriefSubmittedRef(data.referenceCode);
       setShowBriefForm(false);
