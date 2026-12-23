@@ -4,6 +4,12 @@ import os from "node:os";
 import path from "node:path";
 import { getSupabaseAdmin, checkRateLimit, getTrustedClientIp } from "@/lib/supabase";
 import { BUSINESS, IS_PREVIEW_ENV, buildWhatsAppMessage } from "@/lib/site-config";
+import {
+  buildOwnerEmailSubject,
+  buildOwnerEmailText,
+  isWeb3FormsConfigured,
+  sendLeadViaWeb3Forms,
+} from "@/lib/web3forms";
 
 export const ALLOWED_SERVICES = [
   "AI Agents",
@@ -817,9 +823,20 @@ export async function listOwnerNotificationLogs(): Promise<OwnerNotificationLogE
   return [];
 }
 
+export function isOwnerEmailDeliveryConfigured(): boolean {
+  if (IS_PREVIEW_ENV) return true;
+  const hasWeb3Forms = isWeb3FormsConfigured();
+  const hasResend = Boolean(
+    (process.env.EMAIL_API_KEY || process.env.RESEND_API_KEY || "").trim() &&
+      (process.env.EMAIL_FROM || "").trim()
+  );
+  return hasWeb3Forms || hasResend;
+}
+
 /**
  * Storage-first owner notification dispatcher with duplicate prevention.
- * Supports Email (Resend), Telegram Bot API, WhatsApp Business Cloud API, and optional Webhook.
+ * Primary email delivery: Web3Forms (WEB3FORMS_ACCESS_KEY) and/or Resend (RESEND_API_KEY),
+ * plus optional Telegram Bot API, WhatsApp Business Cloud API, and Webhook.
  * Never fires external messages in preview/sandbox mode — records structured sandbox alerts instead.
  */
 export async function notifyOwnerAfterPersistence(
@@ -832,32 +849,8 @@ export async function notifyOwnerAfterPersistence(
   }
 
   const sp = record.salesProfile;
-  const priority = (sp?.leadPriority || "medium").toUpperCase();
-  const needLabel = record.services.join(" + ") || record.mode;
-  const subject = `[New ${priority} Lead] ${record.trade} – ${needLabel} – ${record.name}`;
-  const summaryLines = [
-    `Reference: ${record.referenceCode}`,
-    `Priority: ${priority}${sp?.intentTier ? ` (${sp.intentTier.replace(/_/g, " ")})` : ""}`,
-    `State: ${record.state} (Awaiting owner approval)`,
-    `Customer: ${record.name}`,
-    sp?.businessName ? `Business: ${sp.businessName}` : null,
-    `Industry/Trade: ${record.trade}`,
-    sp?.location ? `Location: ${sp.location}` : null,
-    `Requested Services: ${needLabel}`,
-    sp?.projectRequirements ? `Requirements: ${sp.projectRequirements}` : null,
-    `Budget: ${sp?.budget || "Not shared / quoted in writing"}`,
-    `Timeline: ${record.timeframe}`,
-    `Contact (${record.contactType}): ${record.normalizedContact}`,
-    `Consent: Verified affirmative submission | Marketing opt-in: ${record.marketingConsent ? "Yes" : "No"}`,
-    sp?.conversationSummary ? `Conversation Summary: ${sp.conversationSummary}` : null,
-    `Recommended Next Action: ${
-      sp?.recommendedNextAction ||
-      `Review in /admin/chatbot and approve or reject reference ${record.referenceCode}.`
-    }`,
-    `Source page: ${record.sourcePage}`,
-    `Created: ${record.createdAt}`,
-  ].filter(Boolean);
-  const summaryText = summaryLines.join("\n");
+  const subject = buildOwnerEmailSubject(record);
+  const summaryText = buildOwnerEmailText(record);
   const notifIdempotencyKey = `notify:${record.referenceCode}:${record.idempotencyKey}`;
 
   if (IS_PREVIEW_ENV && options?.simulateEmailFailure) {
@@ -872,7 +865,7 @@ export async function notifyOwnerAfterPersistence(
         referenceCode: record.referenceCode,
         idempotencyKey: notifIdempotencyKey,
         leadPriority: sp?.leadPriority || "medium",
-        channelsDispatched: ["sandbox_email", "sandbox_telegram", "sandbox_whatsapp_business"],
+        channelsDispatched: ["sandbox_web3forms", "sandbox_email"],
         status: "sandbox_only",
         subject,
         summaryText,
@@ -880,7 +873,7 @@ export async function notifyOwnerAfterPersistence(
       });
     }
     record.notificationSentAt = new Date().toISOString();
-    record.notificationChannels = ["sandbox_email", "sandbox_telegram", "sandbox_whatsapp_business"];
+    record.notificationChannels = ["sandbox_web3forms", "sandbox_email"];
     return "sandbox_only";
   }
 
@@ -900,7 +893,17 @@ export async function notifyOwnerAfterPersistence(
 
   const dispatched: string[] = [];
 
-  // 1. Email (Resend)
+  // 1. Primary Business Inbox Delivery: Web3Forms (server-side WEB3FORMS_ACCESS_KEY)
+  if (isWeb3FormsConfigured()) {
+    const w3 = await sendLeadViaWeb3Forms(record);
+    if (w3.delivered) {
+      dispatched.push("web3forms");
+    } else {
+      console.error("[Owner Notification Web3Forms Error]:", w3.error);
+    }
+  }
+
+  // 2. Email (Resend) when configured
   if (emailApiKey && emailFrom) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -909,6 +912,7 @@ export async function notifyOwnerAfterPersistence(
           "Content-Type": "application/json",
           Authorization: `Bearer ${emailApiKey}`,
         },
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           from: emailFrom,
           to: ownerEmail,
@@ -917,7 +921,7 @@ export async function notifyOwnerAfterPersistence(
           text: summaryText,
         }),
       });
-      if (res.ok) dispatched.push("email");
+      if (res.ok) dispatched.push("resend_email");
     } catch (err) {
       console.error("[Owner Notification Email Error]:", err);
     }

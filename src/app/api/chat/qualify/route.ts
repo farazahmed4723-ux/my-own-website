@@ -18,6 +18,7 @@ import {
 } from "@/lib/lead-gate";
 import { analyzeSalesQualification } from "@/lib/ai/salesQualification";
 import { ChatMessage } from "@/lib/ai/types";
+import { IS_PREVIEW_ENV } from "@/lib/site-config";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -282,7 +283,11 @@ export async function POST(request: Request) {
     record.storageMode = persisted.storageMode;
 
     // 2. REAL-TIME OWNER NOTIFICATION (after durable save, deduplicated)
-    const notifStatus = await notifyOwnerAfterPersistence(record);
+    const simulateEmailFail =
+      IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-email-fail") === "true";
+    const notifStatus = await notifyOwnerAfterPersistence(record, {
+      simulateEmailFailure: simulateEmailFail,
+    });
     record.notificationStatus = notifStatus;
     record.updatedAt = new Date().toISOString();
     record.auditLog.push({
@@ -293,9 +298,27 @@ export async function POST(request: Request) {
     });
     await saveLeadRecord(record);
 
+    const deliveryConfirmed = IS_PREVIEW_ENV
+      ? notifStatus === "sandbox_only"
+      : notifStatus === "sent";
+
+    if (!deliveryConfirmed) {
+      return NextResponse.json(
+        {
+          success: false,
+          emailConfirmed: false,
+          referenceCode: record.referenceCode,
+          error:
+            "Your brief could not be delivered to Faraz's inbox right now. Your entered details are still here — please retry in a moment or email aiguidebyfaraz@gmail.com directly.",
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
     return NextResponse.json(
       {
         success: true,
+        emailConfirmed: true,
         deduplicated: false,
         referenceCode: record.referenceCode,
         state: record.state,

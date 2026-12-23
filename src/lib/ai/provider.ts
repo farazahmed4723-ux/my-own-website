@@ -177,6 +177,7 @@ async function* streamGemini(
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(22_000),
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents,
@@ -238,6 +239,7 @@ async function* streamOpenAI(
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
+    signal: AbortSignal.timeout(22_000),
     body: JSON.stringify({
       model,
       messages: [
@@ -299,6 +301,7 @@ async function* streamAnthropic(
       "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
     },
+    signal: AbortSignal.timeout(22_000),
     body: JSON.stringify({
       model,
       system: systemPrompt,

@@ -203,6 +203,9 @@ export async function POST(request: Request) {
     const mode = body.whatsappMode === true ? "whatsapp_request" : "booking_request";
     const sourcePage = String(body.sourcePage || "/").trim().slice(0, 140);
     const sampleRef = String(body.sampleRef || "").trim().slice(0, 100);
+    const businessName = String(body.businessName || "").trim().slice(0, 100) || undefined;
+    const projectRequirements =
+      String(body.projectRequirements || "").trim().slice(0, 600) || undefined;
     const marketingConsent = body.marketingConsent === true;
     const referenceCode = createReferenceCode();
 
@@ -234,6 +237,14 @@ export async function POST(request: Request) {
       approvalTokenExpiresAt: null,
       approvalTokenUsedAt: null,
       notificationStatus: "pending",
+      salesProfile:
+        businessName || projectRequirements
+          ? {
+              businessName,
+              projectRequirements,
+              leadPriority: timeframe === "This month" ? "high" : "medium",
+            }
+          : undefined,
       storageMode: IS_PREVIEW_ENV ? "sandbox" : "supabase",
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -280,24 +291,58 @@ export async function POST(request: Request) {
         at: nowIso,
         event: "queued_after_human_verification",
         actor: "system",
-        detail: `OTP provider not configured for ${contactType}; queued for owner review`,
+        detail: `OTP provider not configured for ${contactType}; dispatching owner inbox email`,
       });
       await saveLeadRecord(record);
-      const notifStatus = await notifyOwnerAfterPersistence(record);
+
+      const simulateEmailFail =
+        IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-email-fail") === "true";
+      const notifStatus = await notifyOwnerAfterPersistence(record, {
+        simulateEmailFailure: simulateEmailFail,
+      });
       record.notificationStatus = notifStatus;
       record.updatedAt = new Date().toISOString();
+      record.auditLog.push({
+        at: record.updatedAt,
+        event: `owner_notification_${notifStatus}`,
+        actor: "system",
+        detail: (record.notificationChannels || []).join(",") || "none",
+      });
       await saveLeadRecord(record);
+
+      // STRICT HONESTY RULE: Never display a success message in production unless
+      // an email provider (Web3Forms / Resend) genuinely confirmed delivery!
+      const deliveryConfirmed = IS_PREVIEW_ENV
+        ? notifStatus === "sandbox_only"
+        : notifStatus === "sent";
+
+      if (!deliveryConfirmed) {
+        return NextResponse.json(
+          {
+            success: false,
+            emailConfirmed: false,
+            fieldId: "verifyRequestAction",
+            referenceCode,
+            error:
+              "We could not confirm email delivery to Faraz's inbox right now. Your details are still filled in above — please try again shortly or email aiguidebyfaraz@gmail.com directly.",
+          },
+          { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
 
       return NextResponse.json(
         {
           success: true,
+          emailConfirmed: true,
           referenceCode,
           state: "verified_pending_review",
           contactType,
           storageMode: persisted.storageMode,
+          notificationStatus: notifStatus,
+          notificationChannels: record.notificationChannels || [],
           verificationMode: "owner_review_queue",
           message:
-            "Human verification passed and your request is saved in Faraz's private review queue. Faraz will review your project details and follow up directly — no call is scheduled yet.",
+            "Your enquiry has been received and sent to Faraz for personal review. No call or WhatsApp access is unlocked automatically — Faraz will follow up directly.",
         },
         { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
       );

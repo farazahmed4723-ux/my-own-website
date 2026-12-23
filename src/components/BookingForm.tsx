@@ -126,8 +126,10 @@ export default function BookingForm({
   const [timeframe, setTimeframe] = useState<string>("");
   const [sampleRef, setSampleRef] = useState<string>(defaultSampleRef);
 
-  // Step 2 fields (name + one chosen contact only)
+  // Step 2 fields (name + optional business/notes + chosen contact)
   const [name, setName] = useState<string>("");
+  const [businessName, setBusinessName] = useState<string>("");
+  const [projectRequirements, setProjectRequirements] = useState<string>("");
   const [method, setMethod] = useState<"email" | "tel">("email");
   const [contactValue, setContactValue] = useState<string>("");
   const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
@@ -359,6 +361,8 @@ export default function BookingForm({
           sampleRef,
           whatsappMode,
           name: name.trim(),
+          businessName: businessName.trim() || undefined,
+          projectRequirements: projectRequirements.trim() || undefined,
           contactType: method === "tel" ? "phone" : "email",
           contactValue: cleanContact,
           marketingConsent,
@@ -845,7 +849,23 @@ export default function BookingForm({
                   }}
                   aria-invalid={Boolean(getErrorFor("callname"))}
                   aria-describedby={getErrorFor("callname") ? "err-callname" : undefined}
-                  placeholder="Demo visitor"
+                  placeholder="Your full name"
+                  className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="callbusiness" className="block text-sm font-bold text-ink mb-1">
+                  Business name <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="callbusiness"
+                  type="text"
+                  autoComplete="organization"
+                  maxLength={100}
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g., Northside Plumbing Ltd."
                   className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
                 />
               </div>
@@ -921,6 +941,21 @@ export default function BookingForm({
                   aria-describedby={getErrorFor("callreply") ? "err-callreply" : undefined}
                   placeholder={method === "email" ? "name@example.com" : "416-555-0125"}
                   className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="callnotes" className="block text-sm font-bold text-ink mb-1">
+                  Project goals or notes <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <textarea
+                  id="callnotes"
+                  rows={2}
+                  maxLength={600}
+                  value={projectRequirements}
+                  onChange={(e) => setProjectRequirements(e.target.value)}
+                  placeholder="Briefly describe what you'd like built or improved."
+                  className="w-full px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
                 />
               </div>
 

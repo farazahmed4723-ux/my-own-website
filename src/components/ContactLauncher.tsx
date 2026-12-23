@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -16,6 +15,7 @@ import { useTrade } from "@/context/TradeContext";
 import { trackEvent } from "@/lib/analytics";
 import { BOT_CONFIG, INITIAL_SUGGESTIONS } from "@/lib/ai/config";
 import type { ChatAction } from "@/lib/ai/types";
+import ChatMessageContent from "@/components/ChatMessageContent";
 
 interface QualificationMeta {
   intentTier: string;
@@ -64,31 +64,11 @@ const WELCOME_MESSAGE: UiMessage = {
   actions: INITIAL_SUGGESTIONS,
 };
 
-/**
- * Safely renders assistant plain text with verified internal /paths turned into clickable links.
- */
-function renderMessageContent(
-  text: string,
-  onNavigate: (href: string) => void
-) {
-  const pathRegex = /(\/(?:portfolio(?:\/[a-z0-9-]+)?|services(?:\/[a-z0-9-]+)?|industries\/[a-z0-9-]+|guides(?:\/[a-z0-9-]+)?|video-editing|ai-front-desk|missed-call-checklist|contact|about|process|privacy|terms))/gi;
-  const parts = text.split(pathRegex);
-
-  return parts.map((part, idx) => {
-    if (part.startsWith("/") && /^\/[a-z0-9/-]+$/i.test(part)) {
-      return (
-        <Link
-          key={idx}
-          href={part}
-          onClick={() => onNavigate(part)}
-          className="font-semibold text-cobalt underline underline-offset-2 hover:opacity-85"
-        >
-          {part}
-        </Link>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
+function createIsolatedSessionId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `afb-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  }
+  return `afb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 /**
@@ -134,6 +114,9 @@ export default function ContactLauncher() {
   const [briefSubmitting, setBriefSubmitting] = useState<boolean>(false);
   const [briefError, setBriefError] = useState<string>("");
   const [briefSubmittedRef, setBriefSubmittedRef] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const [keyboardOffset, setKeyboardOffset] = useState<number>(0);
+  const [viewportPanelHeight, setViewportPanelHeight] = useState<number | null>(null);
 
   const wrapRef = useRef<HTMLElement>(null);
   const openBtnRef = useRef<HTMLButtonElement>(null);
@@ -142,15 +125,53 @@ export default function ContactLauncher() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const sessionIdRef = useRef<string>("");
   const openedTrackedRef = useRef<boolean>(false);
+  const inFlightRef = useRef<boolean>(false);
 
-  // Lazy session ID generated only client-side
+  // Per-tab isolated visitor session ID
   useEffect(() => {
     if (!sessionIdRef.current) {
-      sessionIdRef.current = `afb-${Date.now().toString(36)}-${Math.random()
-        .toString(36)
-        .slice(2, 8)}`;
+      try {
+        const existing = sessionStorage.getItem("afb_chat_session_id");
+        if (existing) {
+          sessionIdRef.current = existing;
+        } else {
+          const fresh = createIsolatedSessionId();
+          sessionIdRef.current = fresh;
+          sessionStorage.setItem("afb_chat_session_id", fresh);
+        }
+      } catch {
+        sessionIdRef.current = createIsolatedSessionId();
+      }
     }
   }, []);
+
+  // Keep mobile chat drawer & input visible above soft keyboard (iPhone Safari / Android)
+  useEffect(() => {
+    if (!isChatOpen || typeof window === "undefined" || !window.visualViewport) {
+      setKeyboardOffset(0);
+      setViewportPanelHeight(null);
+      return;
+    }
+
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      setKeyboardOffset(kbHeight);
+      if (kbHeight > 80) {
+        setViewportPanelHeight(Math.max(260, Math.min(540, Math.round(vv.height - 20))));
+      } else {
+        setViewportPanelHeight(null);
+      }
+    };
+
+    syncViewport();
+    vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
+    return () => {
+      vv.removeEventListener("resize", syncViewport);
+      vv.removeEventListener("scroll", syncViewport);
+    };
+  }, [isChatOpen]);
 
   // Keep floating button clear of hero portrait panel & founder nameplate
   useEffect(() => {
@@ -277,10 +298,18 @@ export default function ContactLauncher() {
 
   const sendMessage = async (rawText: string) => {
     const trimmed = rawText.trim().slice(0, BOT_CONFIG.maxInputLength);
-    if (!trimmed || streaming) return;
+    if (!trimmed || streaming || inFlightRef.current) return;
 
+    inFlightRef.current = true;
     setErrorMsg("");
+    setLastFailedPrompt(null);
     setInput("");
+
+    // Snapshot clean prior conversation history BEFORE appending the new turn
+    const historyPayload = messages
+      .filter((m) => m.id !== "welcome" && m.content.trim().length > 0 && !m.id.startsWith("err-"))
+      .slice(-34)
+      .map((m) => ({ role: m.role, content: m.content }));
 
     const userMsg: UiMessage = {
       id: `u-${Date.now()}`,
@@ -296,18 +325,17 @@ export default function ContactLauncher() {
     ]);
     setStreaming(true);
 
-    // Send bounded conversation history (last 16 turns excluding static welcome if empty)
-    const apiMessages = nextHistory
-      .filter((m) => m.id !== "welcome")
-      .slice(-16)
-      .map((m) => ({ role: m.role, content: m.content }));
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 28_000);
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
-          messages: apiMessages,
+          message: trimmed,
+          history: historyPayload,
           sessionId: sessionIdRef.current,
           trade: suggestedTrade || selectedTrade || undefined,
           need: suggestedService || undefined,
@@ -315,21 +343,25 @@ export default function ContactLauncher() {
       });
 
       if (!res.ok || !res.body) {
-        let errText = "Could not reach the assistant right now. Please try /contact.";
+        let errText =
+          "I couldn't reach the assistant right now. Please tap Retry or send your enquiry via /contact.";
         try {
           const j = (await res.json()) as { error?: string };
-          if (j.error) errText = j.error;
+          if (j.error && res.status === 400) errText = j.error;
+          else if (res.status === 429 && j.error) errText = j.error;
         } catch {
-          // ignore
+          // ignore parse error — keep friendly fallback
         }
         setErrorMsg(errText);
+        setLastFailedPrompt(trimmed);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId
               ? {
                   ...m,
+                  id: `err-${Date.now()}`,
                   content:
-                    "I could not respond right now. You can submit your project details directly at /contact for Faraz to review.",
+                    "I could not respond right now. You can tap Retry below or submit your project details directly at /contact for Faraz to review.",
                 }
               : m
           )
@@ -410,20 +442,40 @@ export default function ContactLauncher() {
           }
         }
       }
+
+      if (!accumulated.trim()) {
+        setLastFailedPrompt(trimmed);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  id: `err-${Date.now()}`,
+                  content:
+                    "No reply was received. Please tap Retry or share your project details at /contact.",
+                }
+              : m
+          )
+        );
+      }
     } catch {
-      setErrorMsg("Network error connecting to AI by Faraz Assistant.");
+      setErrorMsg("Connection timed out or was interrupted. Please tap Retry.");
+      setLastFailedPrompt(trimmed);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
             ? {
                 ...m,
+                id: `err-${Date.now()}`,
                 content:
-                  "Connection interrupted. You can book a free discovery call directly at /contact.",
+                  "Connection interrupted. You can tap Retry below or book a free discovery call at /contact.",
               }
             : m
         )
       );
     } finally {
+      window.clearTimeout(timeoutId);
+      inFlightRef.current = false;
       setStreaming(false);
     }
   };
@@ -529,6 +581,7 @@ export default function ContactLauncher() {
       aria-label="AI by Faraz Assistant"
       data-clarity-mask="true"
       className="fixed right-3 sm:right-4 bottom-16 lg:bottom-5 z-40 flex flex-col items-end"
+      style={keyboardOffset > 80 ? { bottom: `${keyboardOffset + 10}px` } : undefined}
     >
       {isChatOpen && (
         <div
@@ -537,6 +590,7 @@ export default function ContactLauncher() {
           aria-modal="false"
           aria-label="AI by Faraz Assistant"
           className="mb-3 w-[min(390px,calc(100vw-24px))] h-[min(560px,calc(100dvh-115px))] flex flex-col surface-card border border-line shadow-2xl overflow-hidden afb-arrive"
+          style={viewportPanelHeight ? { height: `${viewportPanelHeight}px`, marginBottom: "6px" } : undefined}
         >
           {/* Header */}
           <div className="px-4 py-3 surface-band border-b border-line flex items-center justify-between gap-2 shrink-0">
@@ -610,7 +664,10 @@ export default function ContactLauncher() {
                 >
                   {msg.content ? (
                     msg.role === "assistant" ? (
-                      renderMessageContent(msg.content, () => closePanel(false))
+                      <ChatMessageContent
+                        text={msg.content}
+                        onNavigate={() => closePanel(false)}
+                      />
                     ) : (
                       msg.content
                     )
@@ -827,9 +884,22 @@ export default function ContactLauncher() {
             )}
 
             {errorMsg && (
-              <p role="alert" className="text-xs font-semibold text-[var(--afb-error)]">
-                {errorMsg}
-              </p>
+              <div
+                role="alert"
+                className="p-2.5 rounded-[9px] border border-[var(--afb-error)]/40 bg-band/70 flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="font-semibold text-[var(--afb-error)]">{errorMsg}</span>
+                {lastFailedPrompt && (
+                  <button
+                    type="button"
+                    disabled={streaming}
+                    onClick={() => void sendMessage(lastFailedPrompt)}
+                    className="px-2.5 py-1 rounded-[7px] bg-cobalt text-[var(--afb-on-action)] font-bold shrink-0 cursor-pointer hover:opacity-90 disabled:opacity-50"
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

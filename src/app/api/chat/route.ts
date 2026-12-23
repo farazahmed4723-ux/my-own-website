@@ -18,10 +18,11 @@ import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
 import { ALLOWED_SERVICES, ALLOWED_TRADES } from "@/lib/lead-gate";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
 
-const MAX_BODY_BYTES = 16 * 1024;
-const MAX_MESSAGES = 20;
-const MAX_MSG_CHARS = 600;
-const MAX_TOTAL_CHARS = 6000;
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_CURRENT_USER_MSG_CHARS = 600;
+const MAX_HISTORY_MESSAGES = 36; // Supports 18+ consecutive turns cleanly
+const MAX_HISTORY_ITEM_CHARS = 2200;
+const MAX_HISTORY_TOTAL_CHARS = 22000;
 
 function inferSuggestedService(text: string): string | undefined {
   const q = text.toLowerCase();
@@ -138,35 +139,61 @@ export async function POST(request: Request) {
     }
 
     const body = JSON.parse(rawText) as {
+      message?: unknown;
+      history?: unknown;
       messages?: unknown;
       sessionId?: unknown;
       trade?: unknown;
       need?: unknown;
     };
 
-    if (!Array.isArray(body.messages) || body.messages.length === 0) {
-      return NextResponse.json(
-        { error: "Message array is required." },
-        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-      );
-    }
+    // Separate latest user message from conversation history.
+    // Supports BOTH the clean { message, history } payload AND legacy { messages } arrays.
+    let currentUserText = "";
+    let rawHistory: unknown[] = [];
 
-    if (body.messages.length > MAX_MESSAGES) {
-      return NextResponse.json(
-        { error: `Conversation exceeds maximum ${MAX_MESSAGES} messages.` },
-        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-      );
-    }
-
-    let totalChars = 0;
-    const sanitizedMessages: ChatMessage[] = [];
-    for (const item of body.messages) {
-      if (!item || typeof item !== "object") {
+    if (typeof body.message === "string") {
+      currentUserText = body.message.trim();
+      rawHistory = Array.isArray(body.history) ? body.history : [];
+    } else if (Array.isArray(body.messages) && body.messages.length > 0) {
+      const lastItem = body.messages[body.messages.length - 1] as
+        | { role?: unknown; content?: unknown }
+        | undefined;
+      if (!lastItem || lastItem.role !== "user" || typeof lastItem.content !== "string") {
         return NextResponse.json(
-          { error: "Malformed message item." },
+          { error: "The latest message must be a non-empty user message." },
           { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
+      currentUserText = lastItem.content.trim();
+      rawHistory = body.messages.slice(0, -1);
+    } else {
+      return NextResponse.json(
+        { error: "Please enter a message before sending." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // Apply the 600-character limit STRICTLY to the current user message only.
+    if (currentUserText.length === 0) {
+      return NextResponse.json(
+        { error: "Please enter a message before sending." },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    if (currentUserText.length > MAX_CURRENT_USER_MSG_CHARS) {
+      return NextResponse.json(
+        {
+          error: `Please keep your message under ${MAX_CURRENT_USER_MSG_CHARS} characters (currently ${currentUserText.length}).`,
+        },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // Sanitize and window conversation history safely — NEVER reject long prior assistant responses!
+    const validatedHistory: ChatMessage[] = [];
+    for (const item of rawHistory.slice(-MAX_HISTORY_MESSAGES)) {
+      if (!item || typeof item !== "object") continue;
       const role = (item as { role?: unknown }).role;
       const content = (item as { content?: unknown }).content;
       if (role !== "user" && role !== "assistant") {
@@ -175,35 +202,41 @@ export async function POST(request: Request) {
           { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
-      if (typeof content !== "string" || content.trim().length === 0) {
-        return NextResponse.json(
-          { error: "Message content must be a non-empty string." },
-          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-        );
-      }
-      if (content.length > MAX_MSG_CHARS) {
-        return NextResponse.json(
-          { error: `Individual message exceeds ${MAX_MSG_CHARS} characters.` },
-          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-        );
-      }
-      totalChars += content.length;
-      if (totalChars > MAX_TOTAL_CHARS) {
-        return NextResponse.json(
-          { error: `Total conversation length exceeds ${MAX_TOTAL_CHARS} characters.` },
-          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-        );
-      }
-      sanitizedMessages.push({ role, content: content.trim() });
+      if (typeof content !== "string") continue;
+      const trimmed = content.trim();
+      if (!trimmed) continue;
+
+      // Trim any oversized historical turn safely instead of failing the conversation
+      const bounded =
+        trimmed.length > MAX_HISTORY_ITEM_CHARS
+          ? `${trimmed.slice(0, MAX_HISTORY_ITEM_CHARS - 1)}…`
+          : trimmed;
+
+      // Deduplicate identical consecutive user entries
+      const prev = validatedHistory[validatedHistory.length - 1];
+      if (prev && prev.role === role && prev.content === bounded) continue;
+
+      validatedHistory.push({ role, content: bounded });
     }
 
-    const lastUserMessage = [...sanitizedMessages].reverse().find((m) => m.role === "user");
-    if (!lastUserMessage) {
-      return NextResponse.json(
-        { error: "At least one user message is required." },
-        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-      );
+    // Enforce total history context budget by keeping the most recent turns
+    let historyChars = 0;
+    const windowedHistory: ChatMessage[] = [];
+    for (let i = validatedHistory.length - 1; i >= 0; i--) {
+      const m = validatedHistory[i];
+      if (historyChars + m.content.length > MAX_HISTORY_TOTAL_CHARS) break;
+      windowedHistory.unshift(m);
+      historyChars += m.content.length;
     }
+
+    // Prevent duplicating the current user message if already at the tail of history
+    const lastHist = windowedHistory[windowedHistory.length - 1];
+    const sanitizedMessages: ChatMessage[] =
+      lastHist && lastHist.role === "user" && lastHist.content === currentUserText
+        ? windowedHistory
+        : [...windowedHistory, { role: "user", content: currentUserText }];
+
+    const lastUserMessage = { role: "user" as const, content: currentUserText };
 
     const rawTrade = typeof body.trade === "string" ? body.trade.trim() : "";
     const rawNeed = typeof body.need === "string" ? body.need.trim() : "";
