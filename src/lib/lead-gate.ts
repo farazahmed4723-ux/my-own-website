@@ -10,6 +10,7 @@ import {
   isWeb3FormsConfigured,
   sendLeadViaWeb3Forms,
 } from "@/lib/web3forms";
+import type { QuotationDetails } from "@/lib/quotation";
 
 export const ALLOWED_SERVICES = [
   "AI Agents",
@@ -60,6 +61,8 @@ export interface SalesLeadProfile {
   location?: string;
   projectRequirements?: string;
   budget?: string;
+  enquiryClassification?: string;
+  quotationDetails?: QuotationDetails;
   intentTier?: "general_visitor" | "information_seeker" | "potential_buyer" | "high_intent_buyer";
   leadPriority?: "low" | "medium" | "high" | "urgent";
   conversationSummary?: string;

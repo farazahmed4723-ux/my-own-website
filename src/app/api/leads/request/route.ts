@@ -24,8 +24,56 @@ import {
 import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
 import { buildWeb3FormsPayload, isWeb3FormsConfigured } from "@/lib/web3forms";
+import {
+  AI_CAPABILITY_OPTIONS,
+  AI_MONTHLY_ENQUIRIES_OPTIONS,
+  BUDGET_CAD_OPTIONS,
+  classifyEnquiryPurpose,
+  GTA_CITY_OPTIONS,
+  hasAiService,
+  hasVideoService,
+  hasWebsiteService,
+  validateOptionalUrl,
+  VIDEO_COUNT_OPTIONS,
+  VIDEO_DURATION_OPTIONS,
+  VIDEO_ELEMENT_OPTIONS,
+  VIDEO_PLATFORM_OPTIONS,
+  VIDEO_STYLE_OPTIONS,
+  WEBSITE_FEATURE_OPTIONS,
+  WEBSITE_MODE_OPTIONS,
+  WEBSITE_PAGE_COUNT_OPTIONS,
+  type AiQuotationDetails,
+  type QuotationDetails,
+  type VideoQuotationDetails,
+  type WebsiteQuotationDetails,
+} from "@/lib/quotation";
 
-const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 24 * 1024;
+
+function sanitizeEnumValue(raw: unknown, allowed: readonly string[]): string | undefined {
+  const clean = String(raw || "").trim();
+  return clean && allowed.includes(clean) ? clean : undefined;
+}
+
+function sanitizeEnumList(raw: unknown, allowed: readonly string[]): string[] {
+  if (!Array.isArray(raw)) return [];
+  const set = new Set<string>();
+  for (const item of raw) {
+    const clean = String(item || "").trim();
+    if (clean && allowed.includes(clean)) {
+      set.add(clean);
+    }
+  }
+  return Array.from(set);
+}
+
+function sanitizeText(raw: unknown, maxLen: number): string | undefined {
+  const clean = String(raw || "")
+    .replace(/\r\n/g, "\n")
+    .trim()
+    .slice(0, maxLen);
+  return clean || undefined;
+}
 
 export async function POST(request: Request) {
   try {
@@ -47,7 +95,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Strict Turnstile check (NO client turnstileFallback bypass)
+    // 2. Rate limiting & strict human verification (NO client bypass)
     const initialRate = getRateLimitContext(request);
     if (!initialRate.allowed) {
       return NextResponse.json(
@@ -85,11 +133,15 @@ export async function POST(request: Request) {
 
     // 3. Strict enum, type, and length validation
     const rawServices = Array.isArray(body.services) ? body.services : [];
-    const services = rawServices
-      .map((s) => String(s || "").trim())
-      .filter((s): s is (typeof ALLOWED_SERVICES)[number] =>
-        (ALLOWED_SERVICES as readonly string[]).includes(s)
-      );
+    const services = Array.from(
+      new Set(
+        rawServices
+          .map((s) => String(s || "").trim())
+          .filter((s): s is (typeof ALLOWED_SERVICES)[number] =>
+            (ALLOWED_SERVICES as readonly string[]).includes(s)
+          )
+      )
+    );
     if (services.length === 0 || services.length > 7) {
       return NextResponse.json(
         { success: false, error: "Select at least one valid service." },
@@ -113,18 +165,13 @@ export async function POST(request: Request) {
       );
     }
 
-    if (purpose === "explore" || purpose === "other") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Research and general info visitors do not need to submit contact details.",
-        },
-        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
-      );
-    }
-
-    const timeframe = String(body.timeframe || "").trim();
-    if (!(ALLOWED_TIMEFRAMES as readonly string[]).includes(timeframe)) {
+    const rawTimeframe = String(body.timeframe || "").trim();
+    let timeframe: string;
+    if ((ALLOWED_TIMEFRAMES as readonly string[]).includes(rawTimeframe)) {
+      timeframe = rawTimeframe;
+    } else if (purpose === "explore" || purpose === "other") {
+      timeframe = "Later or still deciding";
+    } else {
       return NextResponse.json(
         { success: false, error: "Select a valid project timeframe." },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
@@ -147,6 +194,120 @@ export async function POST(request: Request) {
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+
+    // 3b. Validate & sanitize smart conditional quotation details (only active groups kept)
+    const rawQd =
+      body.quotationDetails && typeof body.quotationDetails === "object"
+        ? (body.quotationDetails as Record<string, unknown>)
+        : {};
+
+    const enquiryClassification = classifyEnquiryPurpose(purpose);
+    const city =
+      sanitizeEnumValue(rawQd.city, GTA_CITY_OPTIONS) ||
+      sanitizeText(rawQd.city, 60);
+    const budgetCad = sanitizeEnumValue(rawQd.budgetCad, BUDGET_CAD_OPTIONS);
+
+    let websiteDetails: WebsiteQuotationDetails | undefined;
+    if (hasWebsiteService(services) && rawQd.website && typeof rawQd.website === "object") {
+      const rw = rawQd.website as Record<string, unknown>;
+      const existingUrlCheck = validateOptionalUrl(
+        typeof rw.existingWebsiteUrl === "string" ? rw.existingWebsiteUrl : "",
+        "existing website URL"
+      );
+      if (!existingUrlCheck.ok) {
+        return NextResponse.json(
+          { success: false, fieldId: "q-web-existing-url", error: existingUrlCheck.error },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const refUrlCheck = validateOptionalUrl(
+        typeof rw.referenceWebsiteUrl === "string" ? rw.referenceWebsiteUrl : "",
+        "reference website URL"
+      );
+      if (!refUrlCheck.ok) {
+        return NextResponse.json(
+          { success: false, fieldId: "q-web-ref-url", error: refUrlCheck.error },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const candidate: WebsiteQuotationDetails = {
+        projectMode: sanitizeEnumValue(rw.projectMode, WEBSITE_MODE_OPTIONS),
+        existingWebsiteUrl: existingUrlCheck.url || undefined,
+        pageCount: sanitizeEnumValue(rw.pageCount, WEBSITE_PAGE_COUNT_OPTIONS),
+        features: sanitizeEnumList(rw.features, WEBSITE_FEATURE_OPTIONS),
+        referenceWebsiteUrl: refUrlCheck.url || undefined,
+      };
+      if (
+        candidate.projectMode ||
+        candidate.existingWebsiteUrl ||
+        candidate.pageCount ||
+        (candidate.features && candidate.features.length > 0) ||
+        candidate.referenceWebsiteUrl
+      ) {
+        websiteDetails = candidate;
+      }
+    }
+
+    let aiDetails: AiQuotationDetails | undefined;
+    if (hasAiService(services) && rawQd.ai && typeof rawQd.ai === "object") {
+      const ra = rawQd.ai as Record<string, unknown>;
+      const candidate: AiQuotationDetails = {
+        existingSoftware: sanitizeText(ra.existingSoftware, 160),
+        capabilities: sanitizeEnumList(ra.capabilities, AI_CAPABILITY_OPTIONS),
+        monthlyEnquiries: sanitizeEnumValue(ra.monthlyEnquiries, AI_MONTHLY_ENQUIRIES_OPTIONS),
+      };
+      if (
+        candidate.existingSoftware ||
+        (candidate.capabilities && candidate.capabilities.length > 0) ||
+        candidate.monthlyEnquiries
+      ) {
+        aiDetails = candidate;
+      }
+    }
+
+    let videoDetails: VideoQuotationDetails | undefined;
+    if (hasVideoService(services) && rawQd.video && typeof rawQd.video === "object") {
+      const rv = rawQd.video as Record<string, unknown>;
+      const refVideoCheck = validateOptionalUrl(
+        typeof rv.referenceVideoUrl === "string" ? rv.referenceVideoUrl : "",
+        "reference video URL"
+      );
+      if (!refVideoCheck.ok) {
+        return NextResponse.json(
+          { success: false, fieldId: "q-vid-ref-url", error: refVideoCheck.error },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const candidate: VideoQuotationDetails = {
+        platforms: sanitizeEnumList(rv.platforms, VIDEO_PLATFORM_OPTIONS),
+        videoCount: sanitizeEnumValue(rv.videoCount, VIDEO_COUNT_OPTIONS),
+        duration: sanitizeEnumValue(rv.duration, VIDEO_DURATION_OPTIONS),
+        editingStyle: sanitizeEnumValue(rv.editingStyle, VIDEO_STYLE_OPTIONS),
+        elements: sanitizeEnumList(rv.elements, VIDEO_ELEMENT_OPTIONS),
+        referenceVideoUrl: refVideoCheck.url || undefined,
+        deadline: sanitizeText(rv.deadline, 100),
+      };
+      if (
+        (candidate.platforms && candidate.platforms.length > 0) ||
+        candidate.videoCount ||
+        candidate.duration ||
+        candidate.editingStyle ||
+        (candidate.elements && candidate.elements.length > 0) ||
+        candidate.referenceVideoUrl ||
+        candidate.deadline
+      ) {
+        videoDetails = candidate;
+      }
+    }
+
+    const quotationDetails: QuotationDetails = {
+      enquiryClassification,
+      city,
+      budgetCad,
+      ...(websiteDetails ? { website: websiteDetails } : {}),
+      ...(aiDetails ? { ai: aiDetails } : {}),
+      ...(videoDetails ? { video: videoDetails } : {}),
+    };
 
     const contactHash = hashSecretToken(contactCheck.normalized);
     const contactRate = getRateLimitContext(request, contactHash);
@@ -176,17 +337,31 @@ export async function POST(request: Request) {
 
     const existing = await findLeadByIdempotencyKey(idempotencyKey);
     if (existing) {
+      const needsBrowserRetry =
+        !IS_PREVIEW_ENV &&
+        existing.state === "verified_pending_review" &&
+        existing.notificationStatus !== "sent" &&
+        isWeb3FormsConfigured();
+      const retryPayload = needsBrowserRetry ? buildWeb3FormsPayload(existing) : null;
+
       return NextResponse.json(
         {
           success: true,
           deduplicated: true,
+          ...(retryPayload
+            ? { requiresBrowserWeb3Forms: true, web3formsPayload: retryPayload }
+            : {}),
           referenceCode: existing.referenceCode,
           state: existing.state,
           storageMode: existing.storageMode,
-          message:
-            existing.state === "verified_pending_review"
-              ? "We already have your verified request queued for review."
-              : "A verification code was already sent for this request.",
+          enquiryClassification:
+            existing.salesProfile?.enquiryClassification ||
+            classifyEnquiryPurpose(existing.purpose),
+          message: retryPayload
+            ? "Your enquiry has been received and sent to Faraz for personal review. No call or WhatsApp access is unlocked automatically — Faraz will follow up directly."
+            : existing.state === "verified_pending_review"
+            ? "We already have your verified request queued for Faraz's personal review."
+            : "A verification code was already sent for this request.",
         },
         { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
       );
@@ -204,11 +379,28 @@ export async function POST(request: Request) {
     const mode = body.whatsappMode === true ? "whatsapp_request" : "booking_request";
     const sourcePage = String(body.sourcePage || "/").trim().slice(0, 140);
     const sampleRef = String(body.sampleRef || "").trim().slice(0, 100);
-    const businessName = String(body.businessName || "").trim().slice(0, 100) || undefined;
-    const projectRequirements =
-      String(body.projectRequirements || "").trim().slice(0, 600) || undefined;
+    const businessName = sanitizeText(body.businessName, 100);
+    const projectRequirements = sanitizeText(body.projectRequirements, 800);
     const marketingConsent = body.marketingConsent === true;
     const referenceCode = createReferenceCode();
+
+    const leadPriority =
+      purpose === "hire" && timeframe === "This month"
+        ? "urgent"
+        : purpose === "hire" || timeframe === "This month"
+        ? "high"
+        : purpose === "quote"
+        ? "medium"
+        : "low";
+
+    const intentTier =
+      purpose === "hire"
+        ? "high_intent_buyer"
+        : purpose === "quote"
+        ? "potential_buyer"
+        : purpose === "explore"
+        ? "information_seeker"
+        : "general_visitor";
 
     const record: QualifiedLeadRecord = {
       id: crypto.randomUUID(),
@@ -238,14 +430,16 @@ export async function POST(request: Request) {
       approvalTokenExpiresAt: null,
       approvalTokenUsedAt: null,
       notificationStatus: "pending",
-      salesProfile:
-        businessName || projectRequirements
-          ? {
-              businessName,
-              projectRequirements,
-              leadPriority: timeframe === "This month" ? "high" : "medium",
-            }
-          : undefined,
+      salesProfile: {
+        businessName,
+        location: city,
+        projectRequirements,
+        budget: budgetCad,
+        enquiryClassification,
+        quotationDetails,
+        intentTier,
+        leadPriority,
+      },
       storageMode: IS_PREVIEW_ENV ? "sandbox" : "supabase",
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -254,12 +448,12 @@ export async function POST(request: Request) {
           at: nowIso,
           event: "request_created",
           actor: "visitor",
-          detail: `mode=${mode} contactType=${contactType}`,
+          detail: `mode=${mode} contactType=${contactType} classification=${enquiryClassification}`,
         },
       ],
     };
 
-    // 6. Durable storage FIRST before sending OTP
+    // 6. Durable storage FIRST before sending OTP / email
     const simulateStorageFail =
       IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-storage-fail") === "true";
     const persisted = await saveLeadRecord(record, {
@@ -282,8 +476,10 @@ export async function POST(request: Request) {
     // otherwise queue the human-verified, durably saved lead directly for Owner Review (NO auto-booking).
     const simulateVendorFail =
       IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-otp-provider-fail") === "true";
+    const simulateBrowserWeb3Forms =
+      IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-browser-web3forms") === "true";
 
-    if (!isOtpProviderConfigured(contactType) && !simulateVendorFail) {
+    if ((!isOtpProviderConfigured(contactType) && !simulateVendorFail) || simulateBrowserWeb3Forms) {
       record.state = "verified_pending_review";
       record.otpHash = null;
       record.otpExpiresAt = null;
@@ -292,15 +488,17 @@ export async function POST(request: Request) {
         at: nowIso,
         event: "queued_after_human_verification",
         actor: "system",
-        detail: `OTP provider not configured for ${contactType}; dispatching owner inbox email`,
+        detail: `Dispatching owner inbox email (${enquiryClassification})`,
       });
       await saveLeadRecord(record);
 
       const simulateEmailFail =
         IS_PREVIEW_ENV && request.headers.get("x-sandbox-simulate-email-fail") === "true";
-      const notifStatus = await notifyOwnerAfterPersistence(record, {
-        simulateEmailFailure: simulateEmailFail,
-      });
+      const notifStatus = simulateBrowserWeb3Forms
+        ? "retry_queued"
+        : await notifyOwnerAfterPersistence(record, {
+            simulateEmailFailure: simulateEmailFail,
+          });
       record.notificationStatus = notifStatus;
       record.updatedAt = new Date().toISOString();
       record.auditLog.push({
@@ -318,12 +516,10 @@ export async function POST(request: Request) {
         : notifStatus === "sent";
 
       if (!deliveryConfirmed) {
-        // Web3Forms Free plan blocks datacenter IPs via Cloudflare; hand back the
-        // server-validated payload so the visitor's real browser completes official
-        // Web3Forms confirmation ONLY after Supabase storage & human verification succeeded.
-        const browserPayload = !IS_PREVIEW_ENV && isWeb3FormsConfigured()
-          ? buildWeb3FormsPayload(record)
-          : null;
+        const browserPayload =
+          (!IS_PREVIEW_ENV || simulateBrowserWeb3Forms) && isWeb3FormsConfigured()
+            ? buildWeb3FormsPayload(record)
+            : null;
 
         if (browserPayload) {
           return NextResponse.json(
@@ -333,6 +529,7 @@ export async function POST(request: Request) {
               requiresBrowserWeb3Forms: true,
               web3formsPayload: browserPayload,
               referenceCode,
+              enquiryClassification,
               state: "verified_pending_review",
               contactType,
               storageMode: persisted.storageMode,
@@ -363,6 +560,7 @@ export async function POST(request: Request) {
           success: true,
           emailConfirmed: true,
           referenceCode,
+          enquiryClassification,
           state: "verified_pending_review",
           contactType,
           storageMode: persisted.storageMode,
@@ -402,12 +600,12 @@ export async function POST(request: Request) {
       {
         success: true,
         referenceCode,
+        enquiryClassification,
         state: "pending_verification",
         contactType,
         expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
         storageMode: persisted.storageMode,
         verificationMode: dispatch.mode,
-        // Returned ONLY in explicit isolated local sandbox preview so testers can verify E2E without live SMTP/SMS
         ...(IS_PREVIEW_ENV && dispatch.mode === "sandbox" ? { sandboxOtpPreview: rawOtp } : {}),
         message:
           contactType === "email"

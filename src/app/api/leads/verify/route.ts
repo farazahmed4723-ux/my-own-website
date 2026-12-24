@@ -8,6 +8,7 @@ import {
 } from "@/lib/lead-gate";
 import { PRIVATE_NO_STORE_HEADERS } from "@/lib/admin-auth";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
+import { buildWeb3FormsPayload, isWeb3FormsConfigured } from "@/lib/web3forms";
 
 export async function POST(request: Request) {
   try {
@@ -117,9 +118,17 @@ export async function POST(request: Request) {
     });
     await saveLeadRecord(record);
 
+    const browserPayload =
+      !IS_PREVIEW_ENV && notifyStatus !== "sent" && isWeb3FormsConfigured()
+        ? buildWeb3FormsPayload(record)
+        : null;
+
     return NextResponse.json(
       {
         success: true,
+        ...(browserPayload
+          ? { requiresBrowserWeb3Forms: true, web3formsPayload: browserPayload }
+          : {}),
         referenceCode: record.referenceCode,
         state: record.state,
         storageMode: saved.storageMode,

@@ -2,13 +2,24 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useTrade } from "@/context/TradeContext";
 import { IS_PREVIEW_ENV } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
 import HumanVerificationWidget, {
   type HumanVerificationValue,
 } from "@/components/HumanVerificationWidget";
+import BookingConditionalFields from "@/components/BookingConditionalFields";
+import BookingSuccessScreen from "@/components/BookingSuccessScreen";
+import {
+  classifyEnquiryPurpose,
+  createEmptyQuotationDetails,
+  hasVideoService,
+  hasWebsiteService,
+  validateOptionalUrl,
+  type EnquiryClassification,
+  type QuotationDetails,
+} from "@/lib/quotation";
 
 const SERVICE_OPTIONS = [
   { id: "service0", value: "AI Front Desk", desc: "Missed-call text-back & 24/7 chat" },
@@ -54,7 +65,8 @@ function mapSlugToService(raw?: string): string | null {
   if (v.includes("agent") || v.includes("email")) return "AI Agents";
   if (v.includes("video") || v.includes("reel") || v.includes("edit")) return "Video Editing";
   if (v.includes("chatbot") || v.includes("chat")) return "AI Chatbots";
-  if (v.includes("front desk") || v.includes("front-desk") || v.includes("missed")) return "AI Front Desk";
+  if (v.includes("front desk") || v.includes("front-desk") || v.includes("missed"))
+    return "AI Front Desk";
   if (v.includes("automation")) return "AI Automation";
   if (
     v.includes("website") ||
@@ -79,13 +91,21 @@ function mapTradeToOption(raw?: string): string {
   if (v.includes("roof")) return "Roofing";
   if (v.includes("electr")) return "Electrical";
   if (v.includes("limo") || v.includes("chauffeur")) return "Limo & Chauffeur";
-  if (v.includes("truck") || v.includes("freight") || v.includes("logistic")) return "Trucking & Logistics";
+  if (v.includes("truck") || v.includes("freight") || v.includes("logistic"))
+    return "Trucking & Logistics";
   if (v.includes("dental") || v.includes("clinic")) return "Dental & Clinics";
   if (v.includes("landscap")) return "Landscaping";
   if (v.includes("restaurant")) return "Restaurants";
   if (v.includes("another")) return "Another trade";
   if (v.includes("other")) return "Other";
   return "";
+}
+
+function generateDraftIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `draft-${crypto.randomUUID()}`;
+  }
+  return `draft-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 interface FieldError {
@@ -103,9 +123,9 @@ interface BookingFormProps {
 }
 
 /**
- * Qualified Contact Gate — Two-step review flow (Faraz-Booking.html specification).
- * Local Phase 1A preview: all verification, owner review, and approval states are
- * simulated locally. Zero emails, SMS, webhooks, CRM writes, or calendar bookings occur.
+ * Qualified Contact & Smart Conditional Quotation Gate — Two-step review flow.
+ * Preserves all existing verification, Supabase-first persistence, Web3Forms Free Plan
+ * Gmail notifications, manual owner review queue, and privacy guarantees.
  */
 export default function BookingForm({
   defaultTrade = "",
@@ -127,6 +147,9 @@ export default function BookingForm({
   const [purpose, setPurpose] = useState<string>("");
   const [timeframe, setTimeframe] = useState<string>("");
   const [sampleRef, setSampleRef] = useState<string>(defaultSampleRef);
+  const [quotationDetails, setQuotationDetails] = useState<QuotationDetails>(() =>
+    createEmptyQuotationDetails()
+  );
 
   // Step 2 fields (name + optional business/notes + chosen contact)
   const [name, setName] = useState<string>("");
@@ -149,13 +172,17 @@ export default function BookingForm({
   const [stage, setStage] = useState<"inputs" | "otp" | "pending">("inputs");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [referenceCode, setReferenceCode] = useState<string>("");
+  const [submittedClassification, setSubmittedClassification] =
+    useState<EnquiryClassification>("Quote requested");
   const [otpInput, setOtpInput] = useState<string>("");
   const [sandboxOtpHint, setSandboxOtpHint] = useState<string>("");
   const [serverMessage, setServerMessage] = useState<string>("");
   const [showLearnMore, setShowLearnMore] = useState<boolean>(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
+
   const leadTrackedRef = useRef<boolean>(false);
   const formStartTrackedRef = useRef<boolean>(false);
+  const draftIdempotencyKeyRef = useRef<string>(generateDraftIdempotencyKey());
 
   const trackFormStartOnce = () => {
     if (formStartTrackedRef.current) return;
@@ -273,13 +300,10 @@ export default function BookingForm({
   const getErrorFor = (fieldId: string) =>
     errors.find((e) => e.fieldId === fieldId)?.message;
 
-  const handleContinueStep1 = () => {
-    if (isInfoOnly) {
-      setErrors([]);
-      setShowLearnMore(true);
-      return;
-    }
+  const clearErrorFor = (fieldId: string) =>
+    setErrors((prev) => prev.filter((x) => x.fieldId !== fieldId));
 
+  const validateStep1 = (allowInfoProceed = false): FieldError[] => {
     const nextErrors: FieldError[] = [];
     if (services.length === 0) {
       nextErrors.push({
@@ -299,13 +323,63 @@ export default function BookingForm({
         message: "Choose what brings you here.",
       });
     }
-    if (isHiringOrQuote && !timeframe) {
-      nextErrors.push({
-        fieldId: "scope",
-        message: "Choose when you would like to start.",
-      });
+    if ((isHiringOrQuote || (!allowInfoProceed && !isInfoOnly)) && !timeframe) {
+      if (isHiringOrQuote) {
+        nextErrors.push({
+          fieldId: "scope",
+          message: "Choose when you would like to start.",
+        });
+      }
     }
 
+    // Validate optional URL fields cleanly before advancing
+    if (hasWebsiteService(services)) {
+      const existingCheck = validateOptionalUrl(
+        quotationDetails.website?.existingWebsiteUrl,
+        "existing website URL"
+      );
+      if (!existingCheck.ok) {
+        nextErrors.push({
+          fieldId: "q-web-existing-url",
+          message: existingCheck.error,
+        });
+      }
+      const refCheck = validateOptionalUrl(
+        quotationDetails.website?.referenceWebsiteUrl,
+        "reference website URL"
+      );
+      if (!refCheck.ok) {
+        nextErrors.push({
+          fieldId: "q-web-ref-url",
+          message: refCheck.error,
+        });
+      }
+    }
+
+    if (hasVideoService(services)) {
+      const vidRefCheck = validateOptionalUrl(
+        quotationDetails.video?.referenceVideoUrl,
+        "reference video URL"
+      );
+      if (!vidRefCheck.ok) {
+        nextErrors.push({
+          fieldId: "q-vid-ref-url",
+          message: vidRefCheck.error,
+        });
+      }
+    }
+
+    return nextErrors;
+  };
+
+  const handleContinueStep1 = (allowInfoProceed = false) => {
+    if (isInfoOnly && !allowInfoProceed) {
+      setErrors([]);
+      setShowLearnMore(true);
+      return;
+    }
+
+    const nextErrors = validateStep1(allowInfoProceed);
     if (nextErrors.length > 0) {
       setErrors(nextErrors);
       requestAnimationFrame(() => {
@@ -333,6 +407,75 @@ export default function BookingForm({
     requestAnimationFrame(() => {
       headingRef.current?.focus({ preventScroll: true });
     });
+  };
+
+  const handleStartAnotherEnquiry = () => {
+    draftIdempotencyKeyRef.current = generateDraftIdempotencyKey();
+    leadTrackedRef.current = false;
+    setStep(1);
+    setStage("inputs");
+    setServices([]);
+    setTrade(selectedTrade ? mapTradeToOption(selectedTrade) : "");
+    setPurpose("");
+    setTimeframe("");
+    setSampleRef("");
+    setQuotationDetails(createEmptyQuotationDetails());
+    setName("");
+    setBusinessName("");
+    setProjectRequirements("");
+    setContactValue("");
+    setMarketingConsent(false);
+    setOtpInput("");
+    setReferenceCode("");
+    setSandboxOtpHint("");
+    setServerMessage("");
+    setShowLearnMore(false);
+    setErrors([]);
+    setVerificationResetTick((n) => n + 1);
+    requestAnimationFrame(() => {
+      headingRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const dispatchBrowserWeb3Forms = async (
+    payload: Record<string, string | boolean>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      // Use Web3Forms' official FormData submission (CORS simple request — no OPTIONS preflight).
+      const formData = new FormData();
+      Object.entries(payload).forEach(([key, val]) => {
+        if (key === "botcheck") {
+          if (val === true) formData.append("botcheck", "true");
+          return;
+        }
+        if (val !== undefined && val !== null) {
+          formData.append(key, String(val));
+        }
+      });
+
+      const w3fRes = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData,
+      });
+      const w3fJson = (await w3fRes.json().catch(() => ({}))) as {
+        success?: boolean;
+        message?: string;
+      };
+      if (!w3fRes.ok || w3fJson.success !== true) {
+        return {
+          ok: false,
+          error:
+            "Your enquiry was saved safely in our system, but email confirmation could not be completed right now. Your details are still filled in — please click submit again or email aiguidebyfaraz@gmail.com.",
+        };
+      }
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Could not confirm email delivery over your connection. Your details are still filled in — please try again shortly.",
+      };
+    }
   };
 
   const handleRequestVerification = async () => {
@@ -388,17 +531,27 @@ export default function BookingForm({
     setErrors([]);
     setSubmitting(true);
     setServerMessage("");
+
+    const effectiveTimeframe = timeframe || "Later or still deciding";
+    const classification = classifyEnquiryPurpose(purpose);
+    const enrichedQuotationDetails: QuotationDetails = {
+      ...quotationDetails,
+      enquiryClassification: classification,
+    };
+
     try {
       const res = await fetch("/api/leads/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          idempotencyKey: draftIdempotencyKeyRef.current,
           services,
           trade,
           purpose,
-          timeframe,
+          timeframe: effectiveTimeframe,
           sampleRef,
           whatsappMode,
+          quotationDetails: enrichedQuotationDetails,
           name: name.trim(),
           businessName: businessName.trim() || undefined,
           projectRequirements: projectRequirements.trim() || undefined,
@@ -417,6 +570,7 @@ export default function BookingForm({
         fieldId?: string;
         error?: string;
         referenceCode?: string;
+        enquiryClassification?: EnquiryClassification;
         state?: string;
         sandboxOtpPreview?: string;
         message?: string;
@@ -427,9 +581,15 @@ export default function BookingForm({
       if (!res.ok || !data.success || !data.referenceCode) {
         const targetField =
           data.fieldId &&
-          ["callname", "callreply", "human-verification", "verifyRequestAction"].includes(
-            data.fieldId
-          )
+          [
+            "callname",
+            "callreply",
+            "human-verification",
+            "verifyRequestAction",
+            "q-web-existing-url",
+            "q-web-ref-url",
+            "q-vid-ref-url",
+          ].includes(data.fieldId)
             ? data.fieldId
             : "verifyRequestAction";
         setErrors([
@@ -437,7 +597,7 @@ export default function BookingForm({
             fieldId: targetField,
             message:
               data.error ||
-              "Could not start verification right now. Please try again shortly.",
+              "Could not submit your enquiry right now. Your details are still filled in — please try again shortly.",
           },
         ]);
         // Refresh single-use human verification challenge after failed attempt
@@ -449,37 +609,14 @@ export default function BookingForm({
       // Complete official browser-side Web3Forms confirmation when server IP was Cloudflare-gated.
       // STRICT HONESTY: only show confirmation after Web3Forms confirms { success: true }.
       if (data.requiresBrowserWeb3Forms && data.web3formsPayload) {
-        try {
-          const w3fRes = await fetch("https://api.web3forms.com/submit", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-            },
-            body: JSON.stringify(data.web3formsPayload),
-          });
-          const w3fJson = (await w3fRes.json().catch(() => ({}))) as {
-            success?: boolean;
-            message?: string;
-          };
-          if (!w3fRes.ok || w3fJson.success !== true) {
-            setErrors([
-              {
-                fieldId: "verifyRequestAction",
-                message:
-                  "Your enquiry was saved safely in our system, but email confirmation could not be completed right now. Please click submit again or email aiguidebyfaraz@gmail.com.",
-              },
-            ]);
-            setVerificationResetTick((n) => n + 1);
-            requestAnimationFrame(() => errorSummaryRef.current?.focus());
-            return;
-          }
-        } catch {
+        const w3fResult = await dispatchBrowserWeb3Forms(data.web3formsPayload);
+        if (!w3fResult.ok) {
           setErrors([
             {
               fieldId: "verifyRequestAction",
               message:
-                "Could not confirm email delivery over your connection. Your details are still filled in — please try again shortly.",
+                w3fResult.error ||
+                "Could not confirm email delivery right now. Please try again shortly.",
             },
           ]);
           setVerificationResetTick((n) => n + 1);
@@ -489,6 +626,7 @@ export default function BookingForm({
       }
 
       setReferenceCode(data.referenceCode);
+      setSubmittedClassification(data.enquiryClassification || classification);
       setSandboxOtpHint(data.sandboxOtpPreview || "");
       setServerMessage(data.message || "");
       if (data.state === "verified_pending_review" && !leadTrackedRef.current) {
@@ -507,7 +645,8 @@ export default function BookingForm({
       setErrors([
         {
           fieldId: "verifyRequestAction",
-          message: "Could not reach the server. Please try again shortly.",
+          message:
+            "Could not reach the server. Your details are preserved — please try again shortly.",
         },
       ]);
       setVerificationResetTick((n) => n + 1);
@@ -544,6 +683,8 @@ export default function BookingForm({
         success?: boolean;
         error?: string;
         message?: string;
+        requiresBrowserWeb3Forms?: boolean;
+        web3formsPayload?: Record<string, string | boolean>;
       };
 
       if (!res.ok || !data.success) {
@@ -555,6 +696,22 @@ export default function BookingForm({
         ]);
         requestAnimationFrame(() => errorSummaryRef.current?.focus());
         return;
+      }
+
+      if (data.requiresBrowserWeb3Forms && data.web3formsPayload) {
+        const w3fResult = await dispatchBrowserWeb3Forms(data.web3formsPayload);
+        if (!w3fResult.ok) {
+          setErrors([
+            {
+              fieldId: "otpcode",
+              message:
+                w3fResult.error ||
+                "Could not confirm email delivery right now. Please try again.",
+            },
+          ]);
+          requestAnimationFrame(() => errorSummaryRef.current?.focus());
+          return;
+        }
       }
 
       setServerMessage(data.message || "");
@@ -592,13 +749,18 @@ export default function BookingForm({
     PURPOSE_OPTIONS.find((p) => p.value === purpose)?.label || "";
 
   const headingText =
-    step === 1
+    stage === "pending"
+      ? "Enquiry received"
+      : step === 1
       ? whatsappMode
         ? "Chat on WhatsApp"
         : "Book a free call"
       : whatsappMode
       ? "WhatsApp enquiry"
       : "Contact details";
+
+  const stepProgressLabel =
+    stage === "pending" ? "Confirmed" : `Step ${step} of 2`;
 
   return (
     <div
@@ -632,19 +794,32 @@ export default function BookingForm({
         />
       </div>
 
-      {/* Form header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-line">
-        <h3
-          ref={headingRef}
-          tabIndex={-1}
-          id="callheading"
-          className="font-heading text-2xl font-bold text-ink tracking-[-0.03em] focus:outline-none"
+      {/* Form header + Progress Bar */}
+      <div className="pb-3.5 mb-4 border-b border-line space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            ref={headingRef}
+            tabIndex={-1}
+            id="callheading"
+            className="font-heading text-2xl font-bold text-ink tracking-[-0.03em] focus:outline-none"
+          >
+            {headingText}
+          </h3>
+          <span className="text-sm font-semibold text-muted" id="callprogress">
+            {stepProgressLabel}
+          </span>
+        </div>
+        <div
+          className="h-1.5 w-full rounded-full bg-band overflow-hidden"
+          aria-hidden="true"
         >
-          {headingText}
-        </h3>
-        <span className="text-sm font-semibold text-muted" id="callprogress">
-          Step {step} of 2
-        </span>
+          <div
+            className="h-full rounded-full bg-cobalt transition-all duration-300"
+            style={{
+              width: stage === "pending" ? "100%" : step === 1 ? "50%" : "88%",
+            }}
+          />
+        </div>
       </div>
 
       {/* Accessible Error Summary (GOV.UK pattern) */}
@@ -687,10 +862,13 @@ export default function BookingForm({
               Which services do you need?
             </legend>
             <p className="text-sm text-muted mt-0.5">
-              Choose one or more. Faraz reviews requests before scheduling.
+              Choose one or more. Tailored project questions appear below based on your selection.
             </p>
             {getErrorFor("service0") && (
-              <p id="err-service0" className="text-sm font-semibold text-[var(--afb-error)] mt-1.5">
+              <p
+                id="err-service0"
+                className="text-sm font-semibold text-[var(--afb-error)] mt-1.5"
+              >
                 {getErrorFor("service0")}
               </p>
             )}
@@ -735,6 +913,15 @@ export default function BookingForm({
             </div>
           </fieldset>
 
+          {/* Smart Conditional Quotation Questions (only shown for selected services, zero duplication) */}
+          <BookingConditionalFields
+            services={services}
+            value={quotationDetails}
+            onChange={setQuotationDetails}
+            getErrorFor={getErrorFor}
+            clearErrorFor={clearErrorFor}
+          />
+
           {sampleRef && (
             <div className="text-xs font-medium text-muted bg-band border border-line rounded-[9px] px-3 py-2 flex items-center justify-between gap-2">
               <span>Sample noted: {sampleRef}</span>
@@ -753,7 +940,10 @@ export default function BookingForm({
               What’s your business?
             </label>
             {getErrorFor("calltrade") && (
-              <p id="err-calltrade" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+              <p
+                id="err-calltrade"
+                className="text-sm font-semibold text-[var(--afb-error)] mb-1"
+              >
                 {getErrorFor("calltrade")}
               </p>
             )}
@@ -762,7 +952,7 @@ export default function BookingForm({
               value={trade}
               onChange={(e) => {
                 setTrade(e.target.value);
-                setErrors((prev) => prev.filter((x) => x.fieldId !== "calltrade"));
+                clearErrorFor("calltrade");
               }}
               aria-invalid={Boolean(getErrorFor("calltrade"))}
               aria-describedby={getErrorFor("calltrade") ? "err-calltrade" : undefined}
@@ -782,7 +972,10 @@ export default function BookingForm({
               What brings you here?
             </label>
             {getErrorFor("purpose") && (
-              <p id="err-purpose" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+              <p
+                id="err-purpose"
+                className="text-sm font-semibold text-[var(--afb-error)] mb-1"
+              >
                 {getErrorFor("purpose")}
               </p>
             )}
@@ -792,7 +985,9 @@ export default function BookingForm({
               onChange={(e) => {
                 setPurpose(e.target.value);
                 setShowLearnMore(false);
-                setErrors((prev) => prev.filter((x) => x.fieldId !== "purpose" && x.fieldId !== "scope"));
+                setErrors((prev) =>
+                  prev.filter((x) => x.fieldId !== "purpose" && x.fieldId !== "scope")
+                );
               }}
               aria-invalid={Boolean(getErrorFor("purpose"))}
               aria-describedby={getErrorFor("purpose") ? "err-purpose" : undefined}
@@ -813,7 +1008,10 @@ export default function BookingForm({
                 When would you like to start?
               </label>
               {getErrorFor("scope") && (
-                <p id="err-scope" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                <p
+                  id="err-scope"
+                  className="text-sm font-semibold text-[var(--afb-error)] mb-1"
+                >
                   {getErrorFor("scope")}
                 </p>
               )}
@@ -822,7 +1020,7 @@ export default function BookingForm({
                 value={timeframe}
                 onChange={(e) => {
                   setTimeframe(e.target.value);
-                  setErrors((prev) => prev.filter((x) => x.fieldId !== "scope"));
+                  clearErrorFor("scope");
                 }}
                 aria-invalid={Boolean(getErrorFor("scope"))}
                 aria-describedby={getErrorFor("scope") ? "err-scope" : undefined}
@@ -844,21 +1042,41 @@ export default function BookingForm({
           {showLearnMore && isInfoOnly && (
             <div
               role="status"
-              className="p-4 rounded-[10px] bg-band border border-line text-sm text-ink space-y-2 afb-swap"
+              className="p-4 rounded-[10px] bg-band border border-line text-sm text-ink space-y-2.5 afb-swap"
             >
               <p className="font-semibold">
-                No call requested. Browse the examples and answers below, or change your selection above anytime.
+                Browse the examples and answers below, or send a quick general enquiry if you have a specific question.
               </p>
-              <div className="flex flex-wrap gap-4 pt-1">
-                <Link href="/#inbox" className="font-semibold text-cobalt underline underline-offset-4">
+              <div className="flex flex-wrap gap-4 pt-0.5">
+                <Link
+                  href="/#inbox"
+                  className="font-semibold text-cobalt underline underline-offset-4"
+                >
                   AI examples
                 </Link>
-                <Link href="/video-editing" className="font-semibold text-cobalt underline underline-offset-4">
+                <Link
+                  href="/video-editing"
+                  className="font-semibold text-cobalt underline underline-offset-4"
+                >
                   Video samples
                 </Link>
-                <Link href="/#faq" className="font-semibold text-cobalt underline underline-offset-4">
+                <Link
+                  href="/#faq"
+                  className="font-semibold text-cobalt underline underline-offset-4"
+                >
                   FAQs
                 </Link>
+              </div>
+              <div className="pt-1 border-t border-line">
+                <button
+                  type="button"
+                  id="proceedGeneralEnquiry"
+                  onClick={() => handleContinueStep1(true)}
+                  className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-cobalt hover:underline underline-offset-4 cursor-pointer"
+                >
+                  <span>Still want to message Faraz? Continue to contact details</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
               </div>
             </div>
           )}
@@ -866,7 +1084,7 @@ export default function BookingForm({
           <button
             type="button"
             id="nextstep"
-            onClick={handleContinueStep1}
+            onClick={() => handleContinueStep1(false)}
             className="btn-primary w-full"
           >
             <span>
@@ -875,15 +1093,34 @@ export default function BookingForm({
             <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
+      ) : stage === "pending" ? (
+        <BookingSuccessScreen
+          customerName={name}
+          referenceCode={referenceCode}
+          classification={submittedClassification}
+          services={services}
+          trade={trade}
+          timeframe={timeframe || "Later or still deciding"}
+          quotationDetails={quotationDetails}
+          serverMessage={serverMessage}
+          onStartAnother={handleStartAnotherEnquiry}
+        />
       ) : (
         <div className="space-y-4 afb-swap">
-          {/* Editable Summary */}
+          {/* Editable Summary — preserves all Step 1 answers on Back */}
           <div className="p-4 rounded-[10px] bg-band border border-line">
             <strong className="block text-base text-cobalt">
               {services.join(" + ")}
             </strong>
             <p className="text-sm text-muted mt-0.5">
-              {[trade, purposeLabel, timeframe, sampleRef ? `Sample: ${sampleRef}` : ""]
+              {[
+                trade,
+                quotationDetails.city,
+                purposeLabel,
+                timeframe || (isInfoOnly ? "General enquiry" : ""),
+                quotationDetails.budgetCad,
+                sampleRef ? `Sample: ${sampleRef}` : "",
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -893,7 +1130,7 @@ export default function BookingForm({
               onClick={handleBackToStep1}
               className="mt-1 inline-flex items-center min-h-[44px] text-sm font-semibold text-cobalt underline underline-offset-4 cursor-pointer"
             >
-              Edit services or business
+              Edit services or project details
             </button>
           </div>
 
@@ -917,7 +1154,10 @@ export default function BookingForm({
                   Your name
                 </label>
                 {getErrorFor("callname") && (
-                  <p id="err-callname" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                  <p
+                    id="err-callname"
+                    className="text-sm font-semibold text-[var(--afb-error)] mb-1"
+                  >
                     {getErrorFor("callname")}
                   </p>
                 )}
@@ -928,7 +1168,7 @@ export default function BookingForm({
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
-                    setErrors((prev) => prev.filter((x) => x.fieldId !== "callname"));
+                    clearErrorFor("callname");
                   }}
                   aria-invalid={Boolean(getErrorFor("callname"))}
                   aria-describedby={getErrorFor("callname") ? "err-callname" : undefined}
@@ -1006,7 +1246,10 @@ export default function BookingForm({
                   {method === "email" ? "Email address" : "Phone number"}
                 </label>
                 {getErrorFor("callreply") && (
-                  <p id="err-callreply" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                  <p
+                    id="err-callreply"
+                    className="text-sm font-semibold text-[var(--afb-error)] mb-1"
+                  >
                     {getErrorFor("callreply")}
                   </p>
                 )}
@@ -1018,7 +1261,7 @@ export default function BookingForm({
                   value={contactValue}
                   onChange={(e) => {
                     setContactValue(e.target.value);
-                    setErrors((prev) => prev.filter((x) => x.fieldId !== "callreply"));
+                    clearErrorFor("callreply");
                   }}
                   aria-invalid={Boolean(getErrorFor("callreply"))}
                   aria-describedby={getErrorFor("callreply") ? "err-callreply" : undefined}
@@ -1034,10 +1277,10 @@ export default function BookingForm({
                 <textarea
                   id="callnotes"
                   rows={2}
-                  maxLength={600}
+                  maxLength={800}
                   value={projectRequirements}
                   onChange={(e) => setProjectRequirements(e.target.value)}
-                  placeholder="Briefly describe what you'd like built or improved."
+                  placeholder="Anything else Faraz should know before preparing your quote or reply."
                   className="w-full px-3 py-2 rounded-[9px] border border-control-border bg-paper text-ink text-sm"
                 />
               </div>
@@ -1057,14 +1300,17 @@ export default function BookingForm({
                 </label>
                 <p className="text-xs text-muted">
                   Faraz reviews requests before inviting you to book. No call is scheduled yet. Read our{" "}
-                  <Link href="/privacy" className="text-cobalt underline underline-offset-2 font-semibold">
+                  <Link
+                    href="/privacy"
+                    className="text-cobalt underline underline-offset-2 font-semibold"
+                  >
                     Privacy policy
                   </Link>
                   .
                 </p>
               </div>
 
-              {/* Human verification widget directly above the Send verification code button */}
+              {/* Human verification widget directly above submit button */}
               <HumanVerificationWidget
                 resetSignal={verificationResetTick}
                 errorMessage={getErrorFor("human-verification")}
@@ -1073,7 +1319,8 @@ export default function BookingForm({
                   setErrors((prev) =>
                     prev.filter(
                       (x) =>
-                        x.fieldId !== "human-verification" && x.fieldId !== "verifyRequestAction"
+                        x.fieldId !== "human-verification" &&
+                        x.fieldId !== "verifyRequestAction"
                     )
                   )
                 }
@@ -1096,11 +1343,16 @@ export default function BookingForm({
                 onClick={handleRequestVerification}
                 className="btn-primary w-full disabled:opacity-60"
               >
-                {submitting
-                  ? "Sending verification code..."
-                  : method === "email"
-                  ? "Send email verification code"
-                  : "Send SMS verification code"}
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Sending your request…</span>
+                  </>
+                ) : method === "email" ? (
+                  "Submit request via email"
+                ) : (
+                  "Submit request via phone"
+                )}
               </button>
             </div>
           )}
@@ -1127,7 +1379,10 @@ export default function BookingForm({
                   6-digit verification code
                 </label>
                 {getErrorFor("otpcode") && (
-                  <p id="err-otpcode" className="text-sm font-semibold text-[var(--afb-error)] mb-1">
+                  <p
+                    id="err-otpcode"
+                    className="text-sm font-semibold text-[var(--afb-error)] mb-1"
+                  >
                     {getErrorFor("otpcode")}
                   </p>
                 )}
@@ -1140,7 +1395,7 @@ export default function BookingForm({
                   value={otpInput}
                   onChange={(e) => {
                     setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6));
-                    setErrors((prev) => prev.filter((x) => x.fieldId !== "otpcode"));
+                    clearErrorFor("otpcode");
                   }}
                   placeholder="123456"
                   className="w-full min-h-[46px] px-3 py-2.5 rounded-[9px] border border-control-border bg-paper text-ink text-base font-mono tracking-[0.25em]"
@@ -1154,7 +1409,14 @@ export default function BookingForm({
                 onClick={handleVerifyCode}
                 className="btn-primary w-full disabled:opacity-60"
               >
-                {submitting ? "Verifying..." : "Verify & submit for Faraz’s review"}
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Verifying…</span>
+                  </>
+                ) : (
+                  "Verify & submit for Faraz’s review"
+                )}
               </button>
 
               <button
@@ -1167,30 +1429,6 @@ export default function BookingForm({
                 className="btn-secondary w-full !min-h-[44px] !text-sm"
               >
                 Edit contact details
-              </button>
-            </div>
-          )}
-
-          {stage === "pending" && (
-            <div className="space-y-4" aria-live="polite">
-              <div className="p-4 rounded-[10px] bg-band border border-cobalt/30 text-sm text-ink space-y-2">
-                <p className="font-bold text-cobalt">
-                  Verified &amp; queued for owner review · Ref {referenceCode}
-                </p>
-                <p>
-                  {serverMessage ||
-                    "Your contact is verified and saved in Faraz’s private review queue. No call is scheduled yet — Faraz will review your project details and send a personal reply or one-time booking link."}
-                </p>
-                <p className="text-xs text-muted">
-                  Reference: {referenceCode} · Services: {services.join(" + ")} · Trade: {trade}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleBackToStep1}
-                className="btn-secondary w-full !min-h-[44px] !text-sm"
-              >
-                Start another enquiry
               </button>
             </div>
           )}
