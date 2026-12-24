@@ -15,7 +15,7 @@ export const DEFAULT_OG_IMAGE = {
   url: `${SITE_URL}/images/og-aibyfaraz-1200x630.png`,
   width: 1200,
   height: 630,
-  alt: "AI by Faraz — AI Front Desk, Websites, AI Agents & Video Editing in Toronto",
+  alt: "AI by Faraz — Websites, AI Agents & Video Editing in Toronto",
 };
 
 interface OgImageOption {
@@ -193,7 +193,7 @@ export function buildGlobalGraphJsonLd() {
         },
       },
       {
-        "@type": "Organization",
+        "@type": ["ProfessionalService", "Organization"],
         "@id": `${SITE_URL}/#business`,
         name: SITE_NAME,
         url: `${SITE_URL}/`,
@@ -208,7 +208,7 @@ export function buildGlobalGraphJsonLd() {
           "@id": `${SITE_URL}/#faraz`,
         },
         description:
-          "AI by Faraz builds AI front desks, business websites, AI agents, workflow automation and short-form video edits for Toronto, Greater Toronto Area and Canadian businesses.",
+          "AI by Faraz builds business websites, AI agents, AI Front Desk automation and short-form video edits for Toronto, Greater Toronto Area and Canadian businesses.",
         email: BUSINESS.email,
         areaServed: [
           { "@type": "City", name: "Toronto" },
@@ -234,7 +234,7 @@ export function buildGlobalGraphJsonLd() {
         ],
         hasOfferCatalog: {
           "@type": "OfferCatalog",
-          name: "AI Front Desk, Websites, AI Agents & Video Editing Services",
+          name: "Websites, AI Agents & Video Editing Services",
           itemListElement: catalogItems.map((item, idx) => ({
             "@type": "Offer",
             position: idx + 1,
@@ -254,7 +254,7 @@ export function buildGlobalGraphJsonLd() {
         name: SITE_NAME,
         inLanguage: "en-CA",
         description:
-          "AI Front Desk, business websites, AI agents and short-form video editing built in Toronto by Faraz Ahmed.",
+          "Business websites, AI agents and short-form video editing built in Toronto by Faraz Ahmed.",
         publisher: {
           "@id": `${SITE_URL}/#business`,
         },

@@ -164,7 +164,7 @@ export const PUBLISHED_GUIDES: GuideArticle[] = [
       {
         heading: "Why missed calls hurt local trades most",
         paragraphs: [
-          "Research across home-service businesses shows companies miss roughly 14–27% of incoming calls (CallRail 2025 / Invoca research). For a GTA plumber under a sink, an HVAC tech in a mechanical room, or a chauffeur behind the wheel, missing a call is unavoidable — the real problem is silence after the ring stops.",
+          "For a GTA plumber under a sink, an HVAC tech in a mechanical room, or a chauffeur behind the wheel, missing incoming calls during active jobs is unavoidable — the real problem is silence after the ring stops.",
           "When a homeowner hears voicemail at 9 p.m., they rarely wait until tomorrow morning. They hit Back on Google and call the next business on the list.",
         ],
       },

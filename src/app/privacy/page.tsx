@@ -80,7 +80,7 @@ export default function PrivacyPage() {
               <li><strong className="text-ink">Hosting &amp; server runtime:</strong> Vercel.</li>
               <li><strong className="text-ink">Lead &amp; chat database:</strong> Supabase (PostgreSQL) and, when configured, an owner-controlled lead webhook.</li>
               <li><strong className="text-ink">Spam &amp; bot verification:</strong> Cloudflare Turnstile alongside server-side rate limits and honeypot checks.</li>
-              <li><strong className="text-ink">Transactional verification &amp; email/SMS delivery:</strong> Resend (email) and Twilio (SMS OTP), when configured.</li>
+              <li><strong className="text-ink">Transactional verification &amp; owner email/SMS delivery:</strong> Web3Forms (owner enquiry email delivery), Resend (email), and Twilio (SMS OTP), when configured.</li>
               <li><strong className="text-ink">Calendar scheduling:</strong> Cal.com or Calendly, only after owner approval of your enquiry.</li>
               <li><strong className="text-ink">AI chat model provider:</strong> Google Gemini, OpenAI, or Anthropic, depending on configured server provider.</li>
               <li><strong className="text-ink">Analytics (opt-in only):</strong> Google Analytics 4 (GA4) and, if configured, Microsoft Clarity with form masking and admin/login/contact route exclusions. Analytics scripts load only after you click &ldquo;Accept analytics&rdquo; and can be withdrawn anytime via &ldquo;Cookie preferences&rdquo; in the footer. No names, emails, phone numbers, or form text are sent to analytics.</li>

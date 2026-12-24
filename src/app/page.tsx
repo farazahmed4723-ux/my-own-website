@@ -26,9 +26,9 @@ import { BUSINESS } from "@/lib/site-config";
 import { buildCustomFaqJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "AI Front Desk & Web Development Toronto",
+  title: "Websites, AI Agents & Video Editing Toronto",
   description:
-    "AI Front Desk, website development and business automation for Toronto and GTA businesses. Capture missed calls and manage customer enquiries.",
+    "Toronto-based Faraz builds business websites, AI agents and short-form videos for GTA businesses. See real client work and request a free discovery call.",
   path: "/",
 });
 

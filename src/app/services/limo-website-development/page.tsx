@@ -129,7 +129,7 @@ const faqs = [
   {
     question: "What if I also miss calls while driving?",
     answer:
-      "You can pair your website with an AI Front Desk: missed calls get an instant text back from your own number, an AI website assistant collects trip details 24/7, and happy riders get asked for a Google review automatically.",
+      "You can pair your website with an AI Front Desk: missed calls get an instant text back from your own number, an AI website assistant collects trip details 24/7, and customers receive a neutral, optional invitation to share honest feedback on Google after completed rides.",
   },
 ];
 

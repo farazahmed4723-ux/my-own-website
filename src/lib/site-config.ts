@@ -25,6 +25,7 @@ export const CANONICAL_ORIGIN =
  */
 export const IS_PREVIEW_ENV =
   process.env.VERCEL_ENV === "preview" ||
+  process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" ||
   process.env.NEXT_PUBLIC_IS_PREVIEW === "true";
 
 const rawGoogleProfile = (process.env.NEXT_PUBLIC_GOOGLE_PROFILE_URL || "").trim();

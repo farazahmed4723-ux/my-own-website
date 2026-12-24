@@ -38,11 +38,11 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   category: "business",
   title: {
-    default: "AI Front Desk & Web Development Toronto | AI by Faraz",
+    default: "Websites, AI Agents & Video Editing Toronto | AI by Faraz",
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "AI Front Desk, website development and business automation for Toronto and GTA businesses. Capture missed calls and manage customer enquiries.",
+    "Toronto-based Faraz builds business websites, AI agents and short-form videos for GTA businesses. See real client work and request a free discovery call.",
   authors: [{ name: FOUNDER_NAME, url: `${SITE_URL}/about` }],
   creator: FOUNDER_NAME,
   publisher: SITE_NAME,
@@ -67,16 +67,16 @@ export const metadata: Metadata = {
     locale: "en_CA",
     url: `${SITE_URL}/`,
     siteName: SITE_NAME,
-    title: "AI Front Desk & Web Development Toronto | AI by Faraz",
+    title: "Websites, AI Agents & Video Editing Toronto | AI by Faraz",
     description:
-      "AI Front Desk, website development and business automation for Toronto and GTA businesses. Capture missed calls and manage customer enquiries.",
+      "Toronto-based Faraz builds business websites, AI agents and short-form videos for GTA businesses. See real client work and request a free discovery call.",
     images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Front Desk & Web Development Toronto | AI by Faraz",
+    title: "Websites, AI Agents & Video Editing Toronto | AI by Faraz",
     description:
-      "AI Front Desk, website development and business automation for Toronto and GTA businesses. Capture missed calls and manage customer enquiries.",
+      "Toronto-based Faraz builds business websites, AI agents and short-form videos for GTA businesses. See real client work and request a free discovery call.",
     images: [DEFAULT_OG_IMAGE.url],
   },
   icons: {
