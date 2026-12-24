@@ -45,7 +45,7 @@ export const BUSINESS = {
   linkedin: "https://www.linkedin.com/in/faraz-ahmad-b11b36437/",
   instagram: "https://www.instagram.com/aibyfaraz",
   youtube: "https://www.youtube.com/@aibyfaraz",
-  tiktok: "https://www.tiktok.com/@aibyfaraz",
+  tiktok: "https://www.tiktok.com/@farazahmed8789",
   /**
    * Verified official Google Business Profile URL (null until owner provides official GBP share URL).
    * Used for JSON-LD sameAs — never populated with a search-query fallback.
