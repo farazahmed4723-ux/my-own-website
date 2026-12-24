@@ -24,6 +24,20 @@ const MAX_HISTORY_MESSAGES = 36; // Supports 18+ consecutive turns cleanly
 const MAX_HISTORY_ITEM_CHARS = 2200;
 const MAX_HISTORY_TOTAL_CHARS = 22000;
 
+function redactServerPrivatePhone(text: string): string {
+  const digits = (process.env.OWNER_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  const local10 = digits.length >= 10 ? digits.slice(-10) : "";
+  let out = text.replace(/https?:\/\/wa\.me\/\d+[^\s)]*/gi, "/contact");
+  if (local10.length === 10) {
+    const pattern = new RegExp(
+      `(?:\\+?1[\\s.-]?)?\\(?${local10.slice(0, 3)}\\)?[\\s.-]?${local10.slice(3, 6)}[\\s.-]?${local10.slice(6)}`,
+      "g"
+    );
+    out = out.replace(pattern, "[Request a free call](/contact)");
+  }
+  return out;
+}
+
 function inferSuggestedService(text: string): string | undefined {
   const q = text.toLowerCase();
   if (/video|reel|tiktok|shorts|caption|vfx|ویڈیو/.test(q)) return "Video Editing";
@@ -291,9 +305,10 @@ export async function POST(request: Request) {
             qualification,
             matchedCustomEntries,
           })) {
-            fullReply += chunk;
+            const safeChunk = redactServerPrivatePhone(chunk);
+            fullReply += safeChunk;
             controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ type: "delta", text: chunk })}\n\n`)
+              encoder.encode(`data: ${JSON.stringify({ type: "delta", text: safeChunk })}\n\n`)
             );
           }
 

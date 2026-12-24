@@ -12,7 +12,7 @@ const VALID_INTERNAL_PATH =
   /^\/(?:portfolio(?:\/[a-z0-9-]+)?|services(?:\/[a-z0-9-]+)?|industries\/[a-z0-9-]+|guides(?:\/[a-z0-9-]+)?|video-editing|ai-front-desk|missed-call-checklist|contact|about|process|privacy|terms)(?:[?#][a-z0-9=&_%+-]+)?$/i;
 
 const HUMAN_LINK_LABELS: Record<string, string> = {
-  "/contact": "Contact & free discovery call",
+  "/contact": "Request a free call",
   "/portfolio": "Client portfolio",
   "/portfolio/elite-class-limo": "Elite Class Limo case study",
   "/portfolio/royal-twelve-limo": "Royal Twelve Limo case study",
@@ -57,9 +57,8 @@ function sanitizeRawText(raw: string): string {
     .replace(/\[(\/[a-z0-9/#?&=-]+)\](?!\()/gi, "$1")
     // Normalize site absolute URLs inside markdown links to relative paths
     .replace(/\]\(https?:\/\/(?:www\.)?aibyfaraz\.com(\/[^)\s]*)\)/gi, "]($1)")
-    // Defense-in-depth: never render owner personal phone number or pre-approval wa.me
-    .replace(/(?:\+?1[\s.-]?)?437[\s.-]?434[\s.-]?8789/g, "our contact form (/contact)")
-    .replace(/https?:\/\/wa\.me\/1?437\d+/gi, "/contact")
+    // Defense-in-depth: never render direct wa.me links in public chat bubbles
+    .replace(/https?:\/\/wa\.me\/\d+[^\s)]*/gi, "/contact")
     .trim();
 }
 
